@@ -1,0 +1,175 @@
+pages=9
+
+===== PAGE 1 =====
+MCP 服务实验指导书
+实验⽬的
+本实验旨在学习和掌握如何将现有的 Python ⽹⻚爬取代码封装为符合 Model Context Protocol (MCP) 标准的服
+务，并与 Cline AI 助⼿集成，实现通过⾃然语⾔指令获取⽹⻚内容的功能。
+实验环境要求
+硬件环境
+计算机：⽀持 Python 运⾏的任何计算机
+内存：⾄少 4GB RAM
+存储：⾄少 1GB 可⽤空间
+软件环境
+操作系统：Windows 10/11, macOS 10.15+, 或 Linux
+Python 3.8 或更⾼版本
+Cline AI 助⼿（或其他⽀持 MCP 的客户端）
+实验原理
+MCP 协议简介
+Model Context Protocol (MCP) 是⼀个开放协议，允许 AI 助⼿与外部服务和数据源安全连接。通过 MCP，AI 助⼿
+可以调⽤外部⼯具来扩展其功能。
+⽹⻚内容获取原理
+使⽤ requests 库发送 HTTP 请求获取⽹⻚原始内容，然后通过 BeautifulSoup 库解析 HTML，提取并清理⽂本
+内容，去除脚本、样式等⽆关标签。
+实验步骤
+第⼀步：环境准备
+1.1 安装 Python
+确保系统已安装 Python 3.8 或更⾼版本：
+bash
+python --version
+# 或
+python3 --version
+
+===== PAGE 2 =====
+1.2 安装必要的 Python 包
+bash
+pip install requests beautifulsoup4
+第⼆步：创建 MCP 服务代码
+2.0 编写爬⾍代码
+import requests
+from bs4 import BeautifulSoup as bs
+def get_content(url):
+header={"user-agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)
+AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"}
+try:
+# 4.发送request请求时携带headers信息 返回response对象赋值给r
+r = requests.get(url, headers=header)
+# 5.判断状态码
+# 如果状态码=200 继续运⾏下⾯的代码
+# 不等于200 运⾏except部分代码
+r.raise_for_status()
+# 6.设置编码⽅式，解决乱码问题
+r.encoding = r.apparent_encoding
+# 7.打印⽹⻚源代码
+b=bs(r.text,"html.parser")
+print(b.text)
+return b.text
+except Exception as e:
+return f"error:{e}"
+if __name__ == '__main__':
+url="https://www.douban.com"
+get_content(url)
+借助⼤模型将爬⾍代码封装为MCP服务，
+通过fastmcp封装为MCP服务，并通过cline使⽤
+以下为⼤模型回复
+2.1 创建项⽬⽬录
+bash
+mkdir web-content-mcp
+cd web-content-mcp
+
+===== PAGE 3 =====
+2.2 创建主服务⽂件
+创建 web_content_mcp.py ⽂件，内容如下：
+python
+# `web_content_mcp.py
+#!/usr/bin/env python3
+"""
+测试 MCP 服务器
+"""
+import requests
+from bs4 import BeautifulSoup as bs
+from mcp.server.fastmcp import FastMCP
+# 创建MCP服务器实例
+mcp = FastMCP("Web Scraper")
+@mcp.tool()
+def get_web_content(url: str) -> str:
+"""获取⽹⻚内容"""
+header = {
+"user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36
+(KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"
+}
+try:
+r = requests.get(url, headers=header, timeout=10)
+r.raise_for_status()
+r.encoding = r.apparent_encoding
+soup = bs(r.text, "html.parser")
+text_content = soup.get_text(separator='\n', strip=True)
+return text_content[:1000] # 限制返回⻓度
+except Exception as e:
+return f"Error: {e}"
+if __name__ == "__main__":
+print("启动 MCP 服务器...")
+mcp.run(transport='stdio')
+第三步：测试 MCP 服务
+3.1 基础功能测试
+bash
+mcp dev web_content_mcp.py
+运⾏后，如图所示。
+
+===== PAGE 4 =====
+浏览器打开链接，点击Connect（注意电脑中需要有uv指令）
+
+===== PAGE 5 =====
+选择服务，输⼊url，点击运⾏
+
+===== PAGE 6 =====
+运⾏结果如下：
+第四步：配置 Cline 使⽤ MCP 服务
+4.1 找到 Cline 配置⽬录
+4.2 创建或编辑 MCP 配置⽂件
+
+===== PAGE 7 =====
+json
+{
+"mcpServers": {
+"web-content-fetcher": {
+"command": "python",
+"args": ["/绝对路径/到/你的/web_content_mcp.py"]
+}
+}
+}
+注意：需要将 /绝对路径/到/你的/ 替换为实际的绝对路径，保存后会出现绿⾊圆点，代表配置成功
+第五步：在 Cline 中使⽤⽹⻚内容获取功能
+5.1 基本使⽤
+在 Cline 聊天界⾯中，你可以直接请求获取⽹⻚内容：
+text
+⽤户：请帮我获取 https://example.com 的⽹⻚内容
+Cline 会⾃动识别并使⽤ get_web_content ⼯具，返回格式化的⽹⻚内容。
+
+===== PAGE 8 =====
+第六步：封装为docker镜像
+6.1 编写Dockerfile
+dockerfile
+# 使⽤官⽅ Python 镜像
+FROM python:3.11-slim
+# 设置⼯作⽬录
+WORKDIR /app
+# 安装系统依赖
+RUN apt-get update && apt-get install -y \
+curl \
+&& rm -rf /var/lib/apt/lists/*
+# 复制 requirements ⽂件
+COPY requirements.txt .
+# 安装 Python 依赖
+RUN pip install --no-cache-dir -r requirements.txt
+# 复制应⽤代码
+COPY test_server.py .
+# 创建⾮root⽤户
+RUN useradd -m -u 1000 mcpuser && chown -R mcpuser:mcpuser /app
+
+===== PAGE 9 =====
+USER mcpuser
+# 设置环境变量
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONPATH=/app
+# 启动 MCP 服务器
+CMD ["python", "test_server.py"]
+6.2 导出项⽬环境requirements.txt
+requests>=2.31.0
+beautifulsoup4>=4.12.0
+mcp>=1.0.0
+6.3 构建镜像
+docker build -t mcp-web-scraper .
+6.4 运⾏容器
+docker run -it --rm mcp-web-scraper
+第七步 将镜像上传⾄阿⾥云

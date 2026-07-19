@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "datashine-analyst-platform": {
+      "command": "python",
+      "args": [
+        "-m",
+        "services.mcp_service.analyst_mcp.server"
+      ],
+      "cwd": "/absolute/path/to/DataShine",
+      "env": {
+        "PYTHONPATH": "/absolute/path/to/DataShine"
+      }
+    }
+  }
+}

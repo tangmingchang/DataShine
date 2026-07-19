@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DataShine · 数据编辑部</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,600;9..40,700&family=Noto+Sans+SC:wght@400;500;700;900&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+  </head>
+  <body>
+    <div class="app-frame">
+      <aside class="side-nav" id="sideAside">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <span>D</span><i></i><span>S</span>
+          </div>
+          <div>
+            <strong>DataShine</strong>
+            <small>Data Editorial Studio</small>
+          </div>
+        </div>
+
+        <div class="nav-dataset">
+          <span class="status-dot live" id="navLiveDot" title="服务状态"></span>
+          <div>
+            <small>当前数据集</small>
+            <strong id="navDatasetName">未载入</strong>
+          </div>
+        </div>
+
+        <nav id="sideNav" class="workflow-nav" aria-label="分析工作流">
+          <div class="workflow-rail" aria-hidden="true"></div>
+          <a href="#crawler" class="active" data-nav="crawler" data-step="1">
+            <span class="step-dot"></span>
+            <span class="step-no">01</span>
+            <span class="step-label">数据采集</span>
+          </a>
+          <a href="#overview" data-nav="overview" data-step="2">
+            <span class="step-dot"></span>
+            <span class="step-no">02</span>
+            <span class="step-label">总览</span>
+          </a>
+          <a href="#ingest" data-nav="ingest" data-step="3">
+            <span class="step-dot"></span>
+            <span class="step-no">03</span>
+            <span class="step-label">数据接入</span>
+          </a>
+          <a href="#recommend" data-nav="recommend" data-step="4">
+            <span class="step-dot"></span>
+            <span class="step-no">04</span>
+            <span class="step-label">推荐与报告</span>
+          </a>
+          <a href="#visuals" data-nav="visuals" data-step="5">
+            <span class="step-dot"></span>
+            <span class="step-no">05</span>
+            <span class="step-label">可视化</span>
+          </a>
+          <a href="#methods" data-nav="methods" data-step="6">
+            <span class="step-dot"></span>
+            <span class="step-no">06</span>
+            <span class="step-label">方法库</span>
+          </a>
+          <a href="#mcp" data-nav="mcp" data-step="7">
+            <span class="step-dot"></span>
+            <span class="step-no">07</span>
+            <span class="step-label">MCP</span>
+          </a>
+        </nav>
+
+        <div class="nav-case">
+          <span class="nav-case-tag">工作流状态</span>
+          <strong id="workflowStage">等待数据采集</strong>
+          <div class="workflow-progress">
+            <div class="workflow-progress-bar" id="workflowProgressBar" style="width: 8%"></div>
+          </div>
+          <p id="workflowProgressText">进度 0 / 7</p>
+          <a class="btn-continue" href="#crawler">继续分析</a>
+        </div>
+      </aside>
+
+      <main class="workspace">
+        <div class="top-meta">
+          <time id="heroClock">—</time>
+          <span class="meta-sep">·</span>
+          <span>服务 <strong id="serviceStatusTop">检查中</strong></span>
+          <span class="meta-sep">·</span>
+          <button type="button" class="ghost-link" id="helpBtn" title="帮助">帮助</button>
+          <span class="avatar" aria-hidden="true">DS</span>
+          <button type="button" class="nav-toggle" id="navToggle" aria-label="打开导航">菜单</button>
+        </div>
+
+        <header class="hero-studio reveal" id="hero">
+          <div class="hero-copy">
+            <p class="hero-tag">DATA ANALYSIS WORKSPACE · 2026</p>
+            <h1>让数据，从杂乱走向清晰</h1>
+            <p class="hero-en">TURN RAW DATA INTO CLEAR DECISIONS</p>
+            <p class="lead">DataShine 将采集、接入、方法推荐、可视化与可审查报告编织为一条连续的分析流水线，像一间现代数据编辑部那样工作。</p>
+            <div class="command-actions">
+              <label class="btn btn-light file-button" for="csvFile">导入数据</label>
+              <input id="csvFile" type="file" accept=".csv,text/csv">
+              <button id="loadWeiboSample" class="btn btn-ghost" type="button">使用样例</button>
+              <button id="runAnalysis" class="btn btn-accent" type="button">开始分析</button>
+            </div>
+          </div>
+          <div class="hero-device" aria-hidden="true">
+            <div class="device-grid"></div>
+            <svg class="device-chart" viewBox="0 0 360 220" preserveAspectRatio="none">
+              <path class="device-area" d="M20,180 C60,160 80,90 120,110 C160,130 180,60 220,70 C260,80 280,40 340,50 L340,200 L20,200 Z"></path>
+              <path class="device-line" d="M20,180 C60,160 80,90 120,110 C160,130 180,60 220,70 C260,80 280,40 340,50" fill="none"></path>
+              <circle cx="120" cy="110" r="4" class="device-dot"></circle>
+              <circle cx="220" cy="70" r="4" class="device-dot"></circle>
+              <circle cx="340" cy="50" r="4" class="device-dot pulse"></circle>
+            </svg>
+            <div class="device-tags">
+              <span>CSV</span><span>API</span><span>REPORT</span><span>CHART</span>
+            </div>
+            <div class="device-flow">
+              <span>RAW</span><i></i><span>CLEAN</span><i></i><span>MODEL</span><i></i><span>INSIGHT</span>
+            </div>
+          </div>
+          <div class="hero-wave" aria-hidden="true"></div>
+        </header>
+
+        <div id="toast" class="toast" hidden></div>
+
+        <section id="crawler" class="section-block surface-soft reveal" data-section="01">
+          <div class="section-head">
+            <span class="section-no">01</span>
+            <div>
+              <p class="eyebrow">Collect</p>
+              <h2>数据采集</h2>
+              <p class="section-note">先采集原始材料，抓取成功后自动生成表格并刷新总览与可视化</p>
+            </div>
+          </div>
+
+          <div class="collect-grid">
+            <div class="collect-entries">
+              <article class="entry-card">
+                <div class="entry-head">
+                  <span class="entry-badge">Web</span>
+                  <h3>公开网页采集</h3>
+                </div>
+                <p>输入公开网页 URL，抓取正文与链接，并即时转为可分析表格。</p>
+                <ul class="entry-meta">
+                  <li>范围：单页正文、摘要与链接</li>
+                  <li>输出：自动 CSV → 总览 / 可视化</li>
+                </ul>
+                <label class="field-label" for="publicUrl">目标 URL</label>
+                <input id="publicUrl" type="url" placeholder="https://example.com/report" autocomplete="off">
+                <button id="fetchPublic" class="btn btn-dark" type="button">抓取并分析</button>
+              </article>
+
+              <article class="entry-card entry-alt">
+                <div class="entry-head">
+                  <span class="entry-badge mint">Weibo</span>
+                  <h3>微博扫码采集</h3>
+                </div>
+                <p>点击后自动弹出浏览器登录页，扫码登录完成后平台自动滚动采集并入库分析。</p>
+                <ul class="entry-meta">
+                  <li>登录：本机弹出 Chromium 扫码窗</li>
+                  <li>输出：帖子表 → 总览 / 可视化</li>
+                </ul>
+                <label class="field-label" for="weiboUrl">微博页面 URL</label>
+                <input id="weiboUrl" type="url" placeholder="https://m.weibo.cn/search?..." autocomplete="off">
+                <label class="field-label" for="weiboMax">最大采集条数（上限 10000）</label>
+                <input id="weiboMax" type="number" min="1" max="10000" value="100">
+                <button id="collectWeibo" class="btn btn-accent" type="button">开始扫码采集</button>
+              </article>
+            </div>
+
+            <aside class="collect-console">
+              <div class="console-head">
+                <span class="status-dot pulse"></span>
+                <strong>任务与日志</strong>
+              </div>
+              <pre id="crawlLog" class="terminal-log crawl-log">等待开始采集…</pre>
+              <button type="button" class="btn btn-ghost-dark" id="downloadCrawlCsv" disabled>下载采集表格 CSV</button>
+              <button type="button" class="btn btn-ghost-dark" id="useCrawlResult" disabled>再次应用最近采集结果</button>
+            </aside>
+          </div>
+        </section>
+
+
+
+        <section id="overview" class="section-block reveal" data-section="02">
+          <div class="section-head">
+            <span class="section-no">02</span>
+            <div>
+              <p class="eyebrow">Overview</p>
+              <h2>数据总览</h2>
+            </div>
+          </div>
+
+          <div class="bento-overview">
+            <article class="bento-hero-card">
+              <div class="bento-hero-top">
+                <span class="chip-label">当前数据集</span>
+                <span class="chip-time" id="dataUpdatedAt">尚未更新</span>
+              </div>
+              <h3 id="caseTitle">等待载入数据</h3>
+              <p id="caseSummary">先在上方采集网页 / 微博，或导入 CSV / 使用样例后，这里会即时刷新数据规模与健康指标。</p>
+              <div class="mega-metric">
+                <div class="mega-scale">
+                  <span class="mega-label">数据规模</span>
+                  <strong class="mega-number"><span id="megaRowCount">0</span><small>行</small></strong>
+                </div>
+                <div class="mega-rings">
+                  <div class="mega-health" title="综合健康度">
+                    <div class="health-ring">
+                      <svg viewBox="0 0 100 100" aria-hidden="true">
+                        <circle cx="50" cy="50" r="40" class="ring-bg"></circle>
+                        <circle cx="50" cy="50" r="40" class="ring-fg ring-teal" id="healthRing" stroke-dasharray="251.3" stroke-dashoffset="251.3"></circle>
+                        <text id="healthScore" x="50" y="56" text-anchor="middle" class="ring-label">—%</text>
+                      </svg>
+                    </div>
+                    <span class="mega-health-label">健康度</span>
+                  </div>
+                  <div class="mega-health" title="字段完整度">
+                    <div class="health-ring">
+                      <svg viewBox="0 0 100 100" aria-hidden="true">
+                        <circle cx="50" cy="50" r="40" class="ring-bg"></circle>
+                        <circle cx="50" cy="50" r="40" class="ring-fg ring-cyan" id="completeRing" stroke-dasharray="251.3" stroke-dashoffset="251.3"></circle>
+                        <text id="completeScore" x="50" y="56" text-anchor="middle" class="ring-label">—%</text>
+                      </svg>
+                    </div>
+                    <span class="mega-health-label">完整度</span>
+                  </div>
+                  <div class="mega-health" title="内容丰富度">
+                    <div class="health-ring">
+                      <svg viewBox="0 0 100 100" aria-hidden="true">
+                        <circle cx="50" cy="50" r="40" class="ring-bg"></circle>
+                        <circle cx="50" cy="50" r="40" class="ring-fg ring-blue" id="richRing" stroke-dasharray="251.3" stroke-dashoffset="251.3"></circle>
+                        <text id="richScore" x="50" y="56" text-anchor="middle" class="ring-label">—%</text>
+                      </svg>
+                    </div>
+                    <span class="mega-health-label">丰富度</span>
+                  </div>
+                </div>
+              </div>
+              <div class="case-meta" id="caseMeta"></div>
+            </article>
+
+            <div class="bento-side">
+              <article class="metric-tile tile-a" title="识别到的字段列数">
+                <small>字段数量</small>
+                <strong id="colCount" class="count-up">0</strong>
+                <span class="tile-unit">columns</span>
+              </article>
+              <article class="metric-tile tile-b" title="样本行数">
+                <small>数据行数</small>
+                <strong id="rowCount" class="count-up">0</strong>
+                <span class="tile-unit">rows</span>
+              </article>
+              <article class="metric-tile tile-c" title="缺失单元格占比">
+                <small>缺失率</small>
+                <strong id="missingRate">—</strong>
+                <span class="tile-unit" id="missingCount">0 cells</span>
+              </article>
+              <article class="metric-tile tile-d" title="数据域与服务状态">
+                <small>数据域 / 服务</small>
+                <strong id="datasetDomain">—</strong>
+                <span class="tile-unit" id="serviceStatus">检查中</span>
+              </article>
+            </div>
+          </div>
+
+          <div class="pipeline-strip" id="pipelineStrip" aria-label="分析流水线状态">
+            <div class="pipe-step" data-pipe="import"><span>01</span>数据已导入</div>
+            <i></i>
+            <div class="pipe-step" data-pipe="quality"><span>02</span>质量检测</div>
+            <i></i>
+            <div class="pipe-step" data-pipe="method"><span>03</span>方法推荐</div>
+            <i></i>
+            <div class="pipe-step" data-pipe="report"><span>04</span>报告生成</div>
+          </div>
+        </section>
+
+        <section id="insights" class="section-block reveal" data-section="01b">
+          <div class="section-head compact">
+            <span class="section-no soft">INSIGHT</span>
+            <div>
+              <p class="eyebrow">Early Signals</p>
+              <h2>自动发现的早期洞察</h2>
+            </div>
+          </div>
+          <div class="insight-ribbon">
+            <div class="insight-pane pane-terms">
+              <div class="pane-label"><span>01</span>关键词 TOP</div>
+              <div id="termChips" class="chip-row empty-frame">
+                <span class="empty-hint">运行分析后显示词频标签</span>
+              </div>
+            </div>
+            <div class="insight-pane pane-loc">
+              <div class="pane-label"><span>02</span>属地排行</div>
+              <div id="locationChips" class="chip-row empty-frame">
+                <span class="empty-hint">运行分析后显示属地分布</span>
+              </div>
+            </div>
+            <div class="insight-pane pane-metric">
+              <div class="pane-label"><span>03</span>互动均值</div>
+              <div id="metricMeans" class="metric-means empty-frame">
+                <span class="empty-hint">等待指标聚合</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="pipe-bridge reveal" aria-hidden="true">
+          <span>SOURCE</span><i></i><span>CRAWL</span><i></i><span>VALIDATE</span><i></i><span>INGEST</span><i></i><span>PROFILE</span>
+        </div>
+
+        <section id="ingest" class="section-block reveal" data-section="03">
+          <div class="section-head">
+            <span class="section-no">03</span>
+            <div>
+              <p class="eyebrow">Ingest · Profile</p>
+              <h2>数据接入与画像</h2>
+              <p class="section-note">上传、拖入或由采集自动灌入 CSV，完成预览、质量检测与字段角色识别</p>
+            </div>
+            <span class="pill soft" id="ingestMeta">等待载入</span>
+          </div>
+
+          <div class="ingest-layout">
+            <div class="ingest-main">
+              <label class="field-label" for="datasetName">数据集名称</label>
+              <input id="datasetName" value="未命名数据集" autocomplete="off">
+
+              <div id="dropZone" class="drop-zone table-drop">
+                <div class="drop-hint" id="dropHint">
+                  <strong>拖拽 CSV 到此处</strong>
+                  <span>或使用顶部「导入数据」</span>
+                </div>
+                <div id="ingestTable" class="table-wrap ingest-table-wrap">
+                  <p class="empty">请导入 CSV，或点击「使用样例」开始分析。</p>
+                </div>
+                <textarea id="csvInput" class="csv-source" spellcheck="false" aria-hidden="true" tabindex="-1"></textarea>
+              </div>
+              <p class="hint-line">预览优先展示评论侧字段；原帖重复字段会折叠为短摘要。</p>
+            </div>
+
+            <aside class="quality-rail">
+              <h3>质量与字段画像</h3>
+              <ul id="qualityList" class="quality-list">
+                <li class="empty-hint">运行分析后显示质量提示</li>
+              </ul>
+              <h4 class="subhead">字段角色</h4>
+              <div id="roleGrid" class="role-grid"></div>
+            </aside>
+          </div>
+        </section>
+
+        <section id="recommend" class="section-block section-dark reveal" data-section="04">
+          <div class="section-head on-dark">
+            <span class="section-no">04</span>
+            <div>
+              <p class="eyebrow">Recommend · Report</p>
+              <h2>智能推荐与分析报告</h2>
+              <p class="section-note">根据全量字段结构推荐方法，并生成 DeepAnalyze 风格可追溯报告</p>
+            </div>
+            <span class="pill on-dark" id="skillStatusPill">检查技能…</span>
+          </div>
+
+          <div class="recommend-report-grid">
+            <div class="recommend-col">
+              <div class="col-head on-dark">
+                <h3>系统推荐</h3>
+                <span class="pill soft on-dark" id="recommendConfidence">置信度 —</span>
+              </div>
+              <div id="smartMethods" class="method-buttons"></div>
+              <div id="methodDetail" class="method-detail empty-state">运行分析后，这里会给出推荐方法与步骤。</div>
+            </div>
+
+            <div class="report-col" id="skill-report">
+              <article class="report-paper">
+                <div class="report-paper-head">
+                  <div>
+                    <h3>可审查数据分析报告</h3>
+                    <small id="reportMeta">等待生成</small>
+                  </div>
+                  <div class="report-actions-mini">
+                    <button id="openSkillReportHtml" class="btn btn-ghost-sm" type="button">导出 HTML</button>
+                  </div>
+                </div>
+                <label class="field-label" for="reportQuestion">分析问题</label>
+                <input id="reportQuestion" value="当前数据的核心分布、关键指标与主要发现是什么？" autocomplete="off" placeholder="输入分析问题">
+                <button id="generateSkillReport" class="btn btn-dark" type="button">生成分析报告</button>
+                <div id="skillReportBox" class="skill-report-box empty-state">先运行数据分析，再生成报告。</div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section id="visuals" class="section-block visual-lab reveal" data-section="05">
+          <div class="section-head">
+            <span class="section-no">05</span>
+            <div>
+              <p class="eyebrow">Visualization Lab</p>
+              <h2>可视化工坊</h2>
+              <p class="section-note" id="vizScopeNote">自选任意列作图，基于当前全表数据聚合，也可下载成品图</p>
+            </div>
+            <span class="pill soft" id="vizScopePill">全量数据</span>
+          </div>
+
+          <div class="viz-studio">
+            <div class="viz-controls">
+              <div class="viz-builder">
+                <div class="col-head">
+                  <h3>自选列作图</h3>
+                  <span class="pill soft">全表</span>
+                </div>
+                <label class="field-label" for="vizXColumn">X / 类别列</label>
+                <select id="vizXColumn" aria-label="选择 X 轴或类别列"></select>
+                <label class="field-label" for="vizYColumn">Y / 数值列</label>
+                <select id="vizYColumn" aria-label="选择 Y 轴或数值列"></select>
+                <div class="viz-builder-row">
+                  <div>
+                    <label class="field-label" for="vizAgg">聚合方式</label>
+                    <select id="vizAgg" aria-label="聚合方式">
+                      <option value="count">计数 count</option>
+                      <option value="sum">求和 sum</option>
+                      <option value="mean" selected>均值 mean</option>
+                      <option value="max">最大 max</option>
+                      <option value="min">最小 min</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="field-label" for="vizTopN">TOP N</label>
+                    <input id="vizTopN" type="number" min="3" max="50" value="12">
+                  </div>
+                </div>
+                <label class="field-label" for="vizCustomKind">图表样式</label>
+                <select id="vizCustomKind" aria-label="自定义图表样式">
+                  <option value="bar">柱状图</option>
+                  <option value="hbar">条形图</option>
+                  <option value="lollipop">棒棒糖图</option>
+                  <option value="line">折线图</option>
+                  <option value="area">面积图</option>
+                  <option value="pie">饼图</option>
+                  <option value="donut">环图</option>
+                  <option value="scatter">散点图</option>
+                  <option value="histogram">直方图</option>
+                </select>
+                <div class="viz-builder-actions">
+                  <button id="drawCustomChart" class="btn btn-accent" type="button">绘制图表</button>
+                  <button id="downloadChartPng" class="btn btn-ghost-dark" type="button">下载 PNG</button>
+                  <button id="downloadChartSvg" class="btn btn-ghost-dark" type="button">下载 SVG</button>
+                </div>
+              </div>
+
+              <label class="field-label" for="chartTypeSelect">推荐 / 预设图表</label>
+              <select id="chartTypeSelect" aria-label="选择可视化图表类型"></select>
+              <div id="chartTypeMeta" class="chart-type-meta">
+                <strong id="chartTypeName">条形排行图</strong>
+                <span id="chartTypeChapter">自选列 · 全表聚合</span>
+                <p id="chartTypeDesc">选择任意列后点击「绘制图表」。</p>
+              </div>
+
+              <label class="field-label">色板预设</label>
+              <div class="palette-presets" id="palettePresets" role="listbox" aria-label="色板预设"></div>
+
+              <div class="viz-color-row">
+                <label>主色 <input id="barColor" type="color" value="#008B82"></label>
+                <label>辅色 <input id="pointColor" type="color" value="#0F9EA8"></label>
+                <label>高亮 <input id="highlightColor" type="color" value="#8B84A3"></label>
+              </div>
+
+              <div class="selected-el-panel">
+                <label class="field-label" for="elementColor">选中元素颜色</label>
+                <div class="viz-mark-row">
+                  <input id="selectedElLabel" type="text" readonly value="尚未选中元素" aria-label="选中元素">
+                  <input id="elementColor" type="color" value="#008B82" title="修改选中元素颜色">
+                </div>
+              </div>
+
+              <label class="field-label" for="pointSelector">快捷标记</label>
+              <div class="viz-mark-row">
+                <select id="pointSelector" aria-label="选择数据点"></select>
+                <button id="highlightPoint" type="button">标记</button>
+              </div>
+
+              <label class="field-label">全部图表</label>
+              <div id="chartQuickList" class="chart-thumb-grid"></div>
+            </div>
+
+            <article class="viz-stage">
+              <div class="viz-head">
+                <div>
+                  <h3 id="mainChartTitle">条形排行图</h3>
+                  <p class="viz-caption" id="mainChartCaption">选择列并绘制，或使用推荐图表</p>
+                </div>
+                <div class="viz-head-actions">
+                  <button id="downloadChartPngTop" class="btn btn-ghost-sm" type="button">下载图</button>
+                  <span class="pill soft" id="selectedElBadge">未选中</span>
+                </div>
+              </div>
+              <div class="viz-canvas-wrap">
+                <svg id="mainChart" viewBox="0 0 860 580" preserveAspectRatio="xMidYMid meet" width="100%" height="440" role="img" aria-label="主可视化图表"></svg>
+              </div>
+              <div class="viz-mapping" id="vizMapping">
+                <span id="vizMapX">横轴 X · 自选列</span>
+                <span id="vizMapY">纵轴 Y · 聚合值</span>
+                <span id="vizMapAgg">聚合 · mean</span>
+              </div>
+            </article>
+          </div>
+
+          <h3 class="subhead">智能推荐图表</h3>
+          <div id="chartRecommendations" class="recommendations"></div>
+        </section>
+
+        <section id="methods" class="section-block surface-soft reveal" data-section="06">
+          <div class="section-head">
+            <span class="section-no">06</span>
+            <div>
+              <p class="eyebrow">Method Library</p>
+              <h2>扩展分析方法库</h2>
+              <p class="section-note">描述统计、检验、回归、聚类、文本与时序等路线</p>
+            </div>
+            <span class="pill soft" id="methodCount">方法库</span>
+          </div>
+          <div class="method-filter" id="methodFilter" hidden></div>
+          <div id="methodGrid" class="method-grid"></div>
+        </section>
+
+        <section id="mcp" class="section-block section-dark mcp-finale reveal" data-section="07">
+          <div class="section-head on-dark">
+            <span class="section-no">07</span>
+            <div>
+              <p class="eyebrow">MCP Service</p>
+              <h2>模型可调用工具</h2>
+              <p class="section-note">供 Cursor / Cline 等客户端通过 MCP 调用分析与采集能力</p>
+            </div>
+          </div>
+          <div class="mcp-board">
+            <div class="mcp-copy">
+              <p>将分析能力封装为可组合工具，供大模型按需调用。工具保持幂等、可审计、可串联。</p>
+              <div class="mcp-stats">
+                <div><strong>5</strong><span>可用工具</span></div>
+                <div><strong class="ok"><i class="status-dot live"></i>Online</strong><span>运行状态</span></div>
+              </div>
+              <pre class="code-sample">await mcp.call("analyze_csv", { csv_text, dataset_name })</pre>
+            </div>
+            <div class="mcp-codes" id="mcpCodes">
+              <code>analyze_csv</code>
+              <code>recommend_charts</code>
+              <code>fetch_public_web_content</code>
+              <code>parse_weibo_html</code>
+              <code>plan_weibo_collection</code>
+            </div>
+          </div>
+          <footer class="site-footer">
+            <strong>DataShine</strong>
+            <span>Data Editorial Studio · v1.0</span>
+            <span>让原始数据，成为可执行的洞察</span>
+          </footer>
+        </section>
+      </main>
+    </div>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>

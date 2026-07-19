@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+httpx
+requests
+beautifulsoup4
+pandas
+numpy
+mcp
+playwright
+python-docx
+pytest

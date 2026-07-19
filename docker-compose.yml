@@ -1,0 +1,44 @@
+services:
+  analysis-service:
+    image: datashine-analysis:latest
+    build:
+      context: .
+      dockerfile: services/analysis_service/Dockerfile
+    ports:
+      - "8101:8101"
+    restart: unless-stopped
+
+  crawler-service:
+    image: datashine-crawler:latest
+    build:
+      context: .
+      dockerfile: services/crawler_service/Dockerfile
+    ports:
+      - "8102:8102"
+    restart: unless-stopped
+
+  gateway:
+    image: datashine-gateway:latest
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
+    environment:
+      ANALYSIS_SERVICE_URL: http://analysis-service:8101
+      CRAWLER_SERVICE_URL: http://crawler-service:8102
+    ports:
+      - "8100:8100"
+    depends_on:
+      - analysis-service
+      - crawler-service
+    restart: unless-stopped
+
+  analyst-mcp:
+    image: datashine-mcp:latest
+    build:
+      context: .
+      dockerfile: services/mcp_service/Dockerfile
+    stdin_open: true
+    tty: true
+    environment:
+      PYTHONPATH: /app
+    # MCP 以 stdio 方式被客户端拉起；也可 docker run -it 自测

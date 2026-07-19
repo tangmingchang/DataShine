@@ -1,0 +1,51 @@
+# Secrets & local state
+.env
+.env.*
+!.env.aliyun.example
+!.cline_mcp_settings.example.json
+.local/
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.envrc
+
+# Test / cache
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.cursor/
+*.swp
+
+# Optional third-party skill packs (not required to run the platform)
+skills/
+
+# Runtime outputs
+outputs/
+report_shots/
+*.csv
+!tests/**/*.csv
+
+# Course report artifacts (keep repo lean)
+docs/generated/
+docs/report_assets/
+docs/*.png
+*.docx
+
+# Optional local skill caches
+skills/.redskill-lock.json
+**/.redskill-installed
