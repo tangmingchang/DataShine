@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#F7F5F0}canvas{display:block}</style>
+<script src="../common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const seg = createSegment();
+window.DURATION = seg.duration;
+
+const PAPERS = [
+  ['Data Interpreter','自主智能体','2024'],
+  ['Agent Survey','综述全景','2025'],
+  ['DSBench','能力评测','2024'],
+  ['AutoEDA','自主智能体','2025'],
+  ['LLM4EDA','综述全景','2024'],
+  ['AgentBoard','能力评测','2024'],
+  ['CrownAgents','自主智能体','2025'],
+  ['Tool Learning','综述全景','2024'],
+  ['MLE-Bench','能力评测','2024'],
+  ['SpreadsheetLLM','自主智能体','2024']
+];
+
+function drawScene(ctx, t, u){
+  ctx.fillStyle = PAL.paper; ctx.fillRect(0,0,W,H);
+  drawGrid(ctx,{step:120,alpha:0.3});
+  drawCapsule(ctx, 60, 52, '09 · 文献图谱 READ', {bg:PAL.ink, fg:PAL.accent, size:24});
+
+  // filter chips
+  const chips=['全部','自主智能体','综述全景','能力评测'];
+  chips.forEach((c,i)=>{
+    const p=popAt(t,0.15+i*0.1,0.2);
+    if(p>0){ ctx.save(); ctx.translate(140+i*220, 160); ctx.scale(p,p);
+      drawCapsule(ctx,0,0,c,{bg:i===1?PAL.accent:'#FFFFFF',fg:PAL.ink,size:22,padX:18,padY:10}); ctx.restore(); }
+  });
+  ctx.font=monoFont(22,700); ctx.fillStyle=PAL.inkSoft; ctx.textAlign='right';
+  ctx.fillText('10 篇 · arXiv 2024—2025', W-60, 185);
+  ctx.textAlign='left';
+
+  // paper cards 2 columns
+  PAPERS.forEach((p2,i)=>{
+    const hit=0.35+i*0.13;
+    const pr=popAt(t,hit,0.28);
+    if(pr<=0) return;
+    const col=i%2, row=Math.floor(i/2);
+    const x=140+col*880, y=240+row*150;
+    const hl = p2[1]==='自主智能体';
+    ctx.save(); ctx.translate(x+(1-pr)*40, y); ctx.scale(pr,pr);
+    rr(ctx,0,0,820,128,14);
+    ctx.fillStyle= hl ? 'rgba(212,245,66,0.5)' : '#FFFFFF'; ctx.fill();
+    ctx.strokeStyle= hl? PAL.ink : PAL.line; ctx.lineWidth= hl? 2:1.5; rr(ctx,0,0,820,128,14); ctx.stroke();
+    ctx.font=atlasFont('900',30); ctx.fillStyle=PAL.ink;
+    ctx.fillText(p2[0], 56, 58);
+    ctx.font=atlasFont(400,21); ctx.fillStyle=PAL.inkSoft;
+    ctx.fillText('arXiv preprint · PDF 全文离线收录', 56, 98);
+    drawCapsule(ctx, 620, 32, p2[1], {bg: hl? PAL.ink:'#EDE9DF', fg: hl? PAL.accent: PAL.ink, size:18, padX:12, padY:6});
+    ctx.font=monoFont(20,700); ctx.fillStyle=PAL.inkSoft;
+    ctx.fillText(p2[2], 700, 92);
+    ctx.restore();
+  });
+
+  // reading progress note
+  const np=popAt(t,2.2,0.3);
+  if(np>0){
+    ctx.save(); ctx.globalAlpha=np;
+    ctx.font=atlasFont(700,26); ctx.fillStyle=PAL.ink;
+    ctx.fillText('主题筛选 · 全文检索 · 阅读进度本地保存', 140, 1000);
+    ctx.restore();
+  }
+  drawCountdown(ctx,u,seg.duration);
+  drawStamp(ctx,'DATASHINE · READ',{size:20});
+}
+</script>
+<script src="seg_boot.js"></script>
+</body></html>

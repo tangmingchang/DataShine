@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#0A0A0A}canvas{display:block}</style>
+<script src="common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const DUR = 6.0;
+window.DURATION = DUR;
+
+const rnd = mulberry32(99);
+const stars=[];
+for(let i=0;i<130;i++) stars.push({x:rnd()*W, y:rnd()*H, r:1+rnd()*3.4, sp:6+rnd()*26, ph:rnd()*Math.PI*2});
+
+window.renderFrame = (u)=>{
+  const t = u;   // renderer passes real seconds 0..DUR
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle = PAL.ink; ctx.fillRect(0,0,W,H);
+
+  // rising glow dust (accent)
+  stars.forEach(s=>{
+    const y = H - ((t*s.sp + s.ph*97) % (H+80)) + 40;
+    const a = 0.25 + 0.5*Math.sin(t*3+s.ph);
+    ctx.globalAlpha = a*0.6;
+    ctx.beginPath(); ctx.arc(s.x + Math.sin(t*1.2+s.ph)*14, y, s.r, 0, Math.PI*2);
+    ctx.fillStyle = PAL.accent; ctx.fill();
+  });
+  ctx.globalAlpha=1;
+
+  // logo reveal: scale in with glow ring
+  const lp = ease.outExpo(clamp(t/0.9,0,1));
+  const sc = lerp(0.72, 1, lp);
+  ctx.save();
+  ctx.translate(W/2, 420); ctx.scale(sc,sc);
+  // glow ring
+  const ringP = clamp((t-0.7)/0.8,0,1);
+  if(ringP>0){
+    ctx.beginPath(); ctx.arc(0,0, 320+ease.outCubic(ringP)*70, 0, Math.PI*2);
+    ctx.strokeStyle=PAL.accent; ctx.lineWidth=5; ctx.globalAlpha=0.5*(1-ease.outCubic(ringP)*0.6);
+    ctx.stroke(); ctx.globalAlpha=1;
+  }
+  ctx.font=atlasFont('900',180);
+  ctx.fillStyle='#F7F5F0'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('DataShine', 0, 0);
+  // accent underline sweep
+  const uw = 640*ease.outCubic(clamp((t-0.5)/0.6,0,1));
+  ctx.fillStyle=PAL.accent;
+  ctx.fillRect(-uw/2, 128, uw, 20);
+  ctx.restore();
+
+  // tagline
+  const tp = popAt(t, 1.1, 0.5);
+  if(tp>0){
+    ctx.save(); ctx.translate(W/2, 660); ctx.scale(tp,tp); ctx.globalAlpha=Math.min(1,tp);
+    ctx.font=atlasFont(700,56); ctx.fillStyle='#F7F5F0'; ctx.textAlign='center';
+    ctx.fillText('让 数 据 发 光', 0, 0);
+    ctx.font=monoFont(26,700); ctx.fillStyle=PAL.accent;
+    ctx.fillText('COLLECT · PROFILE · VISUALIZE · TEST · ASK', 0, 74);
+    ctx.restore();
+  }
+
+  // feature chips wall
+  const chips=['采集','画像','推荐','可视化','SQL','统计','问答','MCP'];
+  chips.forEach((c,i)=>{
+    const cp=popAt(t,1.6+i*0.08,0.3);
+    if(cp<=0) return;
+    ctx.save(); ctx.translate(W/2 + (i-3.5)*200, 830); ctx.scale(cp,cp);
+    rr(ctx,-86,-34,172,68,34);
+    ctx.fillStyle= i%4===3 ? PAL.accent : '#17171A';
+    ctx.fill();
+    ctx.strokeStyle= i%4===3 ? PAL.ink : '#3A3A36'; ctx.lineWidth=2; rr(ctx,-86,-34,172,68,34); ctx.stroke();
+    ctx.font=atlasFont(700,28); ctx.fillStyle= i%4===3 ? PAL.ink : '#F7F5F0';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(c,0,1);
+    ctx.restore();
+  });
+
+  // footer url
+  const fp=popAt(t,2.6,0.4);
+  if(fp>0){
+    ctx.save(); ctx.globalAlpha=fp;
+    ctx.font=monoFont(30,700); ctx.fillStyle='#F7F5F0'; ctx.textAlign='center';
+    ctx.fillText('github.com/tangmingchang/DataShine', W/2, 950);
+    ctx.restore();
+  }
+
+  // final fade out 5.4-6.0
+  const fade = clamp((t-5.4)/0.6,0,1);
+  if(fade>0){ ctx.fillStyle=`rgba(10,10,10,${fade})`; ctx.fillRect(0,0,W,H); }
+  // impact flash at 0.1
+  const fl = t<0.12 ? 0.7*(1-t/0.12) : 0;
+  drawFlash(ctx, fl);
+};
+window.__ready = true;
+</script>
+</body></html>

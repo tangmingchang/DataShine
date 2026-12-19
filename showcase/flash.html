@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#0A0A0A}canvas{display:block}</style>
+<script src="common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const q = new URLSearchParams(location.search);
+const ITEMS = (q.get('items')||'双引擎渲染,降级设计,DuckDB 只读,9 类检验,MCP × 9 工具,扫码授权,10 篇论文,开源仓库').split(',');
+const DUR = 2.0;
+window.DURATION = DUR;
+
+window.renderFrame = (u)=>{
+  const t = u;   // renderer passes real seconds 0..DUR
+  const idx = clamp(Math.floor(t/0.25), 0, ITEMS.length-1);
+  const local = (t - idx*0.25)/0.25;    // 0..1 within poster
+  const txt = ITEMS[idx];
+
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle = PAL.ink; ctx.fillRect(0,0,W,H);
+
+  // per-poster accent rotation
+  const accents=[PAL.accent,'#7FD8BE','#F2C94C','#EB5757','#8C6FE6','#D4F542','#7FD8BE','#F2C94C'];
+  const ac = accents[idx%accents.length];
+
+  // giant background number
+  ctx.save();
+  ctx.font=atlasFont('900',700); ctx.globalAlpha=0.16;
+  ctx.fillStyle='#F7F5F0'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(String(idx+1), W/2, H/2-20);
+  ctx.restore();
+
+  // slam text
+  const p = ease.outExpo(clamp(local/0.35,0,1));
+  const sc = lerp(1.5,1,p);
+  ctx.save();
+  ctx.translate(shk(local),0);
+  ctx.translate(W/2, H/2); ctx.scale(sc,sc);
+  ctx.font=atlasFont('900',120);
+  ctx.fillStyle='#F7F5F0'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(txt, 0, 0);
+  const tw2=ctx.measureText(txt).width;
+  // underline
+  const up=ease.outCubic(clamp((local-0.3)/0.3,0,1));
+  ctx.fillStyle=ac;
+  ctx.fillRect(-tw2/2, 82, tw2*up, 20);
+  ctx.restore();
+
+  // corner frame
+  ctx.strokeStyle=ac; ctx.lineWidth=10;
+  ctx.strokeRect(48,48,W-96,H-96);
+
+  // counter
+  ctx.font=monoFont(28,700); ctx.fillStyle='#F7F5F0'; ctx.globalAlpha=0.6;
+  ctx.textAlign='right'; ctx.fillText(`${idx+1} / ${ITEMS.length}`, W-80, H-70);
+  ctx.textAlign='left'; ctx.fillText('DATASHINE', 80, H-70);
+  ctx.globalAlpha=1;
+
+  // flash on each cut
+  const fl = local<0.1 ? 0.5*(1-local/0.1) : 0;
+  drawFlash(ctx, fl);
+
+  function shk(lt){ return lt<0.12 ? (1-lt/0.12)*16 : 0; }
+};
+window.__ready = true;
+</script>
+</body></html>

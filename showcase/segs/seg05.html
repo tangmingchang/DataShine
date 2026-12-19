@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#0F0F0E}canvas{display:block}</style>
+<script src="../common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const seg = createSegment();
+window.DURATION = seg.duration;
+
+const SQL =
+`SELECT 主导产业,
+       AVG(增速) AS 平均增速,
+       COUNT(*) AS 城市数
+FROM data
+GROUP BY 主导产业
+ORDER BY 平均增速 DESC;`;
+
+function drawScene(ctx, t, u){
+  ctx.fillStyle = '#0F0F0E'; ctx.fillRect(0,0,W,H);
+  drawCapsule(ctx, 60, 52, '05 · SQL 实验室 QUERY', {bg:PAL.accent, fg:PAL.ink, size:24});
+
+  // editor window
+  const bx=130, by=160, bw=900, bh=520;
+  drawWindow(ctx, bx, by, bw, bh, 'SQL 实验室 · DuckDB 只读', {bg:'#131312', dark:true});
+  const lines = SQL.split('\n');
+  const nL = clamp(Math.floor(t*3.2)+1, 0, lines.length);
+  for(let i=0;i<nL;i++){
+    const ln = lines[i];
+    const chars = clamp(Math.floor((t*3.2-i)*22),0,ln.length);
+    const part = ln.slice(0,chars);
+    ctx.font = monoFont(26,400);
+    ctx.fillStyle='#6B6963'; ctx.textAlign='right';
+    ctx.fillText(String(i+1), bx+40, by+120+i*64);
+    ctx.textAlign='left';
+    // syntax colors
+    const kw = ['SELECT','FROM','GROUP BY','ORDER BY','AVG','COUNT','AS','DESC'];
+    if(/SELECT|GROUP BY|ORDER BY|FROM/.test(ln)) {
+      ctx.fillStyle = part.startsWith('SELECT')||kw.includes(part.trim()) ? '#7FD8BE' : '#E8E6DE';
+      if(/AVG|COUNT/.test(ln)) ctx.fillStyle='#F2C94C';
+      ctx.fillText(part, bx+80, by+120+i*64);
+    } else {
+      ctx.fillStyle='#E8E6DE';
+      if(/AVG|COUNT/.test(part)) ctx.fillStyle='#F2C94C';
+      ctx.fillText(part, bx+80, by+120+i*64);
+    }
+  }
+  // caret
+  if(nL<=lines.length && Math.floor(t*8)%2===0){
+    ctx.fillStyle=PAL.accent;
+    ctx.fillRect(bx+84+ctx.measureText(lines[Math.min(nL-1,lines.length-1)].slice(0,clamp(Math.floor((t*3.2-(nL-1))*22),0,99))).width, by+120+(nL-1)*64-18, 12, 24);
+  }
+  // run chip
+  const rp = popAt(t, 1.9, 0.25);
+  if(rp>0){
+    ctx.save(); ctx.translate(bx+bw-200, by+64); ctx.scale(rp,rp);
+    drawCapsule(ctx,0,0,'Ctrl+Enter 运行',{bg:PAL.accent,fg:PAL.ink,size:20,padX:14,padY:7});
+    ctx.restore();
+  }
+
+  // result window
+  const rx=1080, ry=160;
+  drawWindow(ctx, rx, ry, 720, 520, '查询结果', {bg:'#131312', dark:true});
+  const res=[['主导产业','平均增速','城市数'],['数字','6.30%','1'],['科技','5.20%','1'],['制造','6.00%','1'],['消费','6.10%','1'],['金融','5.00%','1']];
+  const nR=clamp(Math.floor((t-2.0)/0.15)+1,0,res.length);
+  for(let i=0;i<nR;i++){
+    const ap=clamp((t-2.0-i*0.15)/0.12,0,1);
+    ctx.globalAlpha=ap;
+    const yy=ry+120+i*58;
+    if(i===0){ ctx.fillStyle='#26251F'; ctx.fillRect(rx+40,yy-8,640,46); }
+    ctx.font= i===0? monoFont(22,700):monoFont(22);
+    ctx.fillStyle= i===0? PAL.accent : '#E8E6DE';
+    ctx.textAlign='left'; ctx.textBaseline='middle';
+    res[i].forEach((v,j)=>ctx.fillText(v,rx+70+j*220,yy+15));
+    ctx.globalAlpha=1;
+  }
+  if(t>2.9){
+    ctx.font=monoFont(20); ctx.fillStyle='#9A988E';
+    ctx.fillText(`5 行 · 12.4 ms · 已截断 false`, rx+40, ry+480);
+  }
+
+  // security chips bottom
+  const chips=[['只读模式','#7FD8BE'],['单语句限制','#7FD8BE'],['30s 看门狗','#F2C94C'],['写操作拦截','#EB5757']];
+  chips.forEach((c,i)=>{
+    const p=popAt(t,2.3+i*0.12,0.22);
+    if(p>0){ ctx.save(); ctx.translate(bx+i*230, by+bh+90); ctx.scale(p,p);
+      drawCapsule(ctx,0,0,c[0],{bg:c[1],fg:PAL.ink,size:20,padX:14,padY:8}); ctx.restore(); }
+  });
+  drawCountdown(ctx,u,seg.duration);
+  drawStamp(ctx,'DATASHINE · QUERY',{color:'#F7F5F0',size:20});
+}
+</script>
+<script src="seg_boot.js"></script>
+</body></html>

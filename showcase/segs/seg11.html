@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#F7F5F0}canvas{display:block}</style>
+<script src="../common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const seg = createSegment();
+window.DURATION = seg.duration;
+const AC = '#7FD8BE';
+
+function page(ctx, x, y, tilt){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(tilt);
+  ctx.shadowColor='rgba(10,10,10,0.15)'; ctx.shadowBlur=20; ctx.shadowOffsetY=8;
+  rr(ctx,0,0,430,560,10); ctx.fillStyle='#FFFFFF'; ctx.fill();
+  ctx.shadowColor='transparent';
+  ctx.strokeStyle=PAL.line; ctx.lineWidth=2; rr(ctx,0,0,430,560,10); ctx.stroke();
+  ctx.fillStyle=PAL.ink; rr(ctx,36,44,240,20,4); ctx.fill();
+  ctx.fillStyle='#C9C5B8';
+  for(let i=0;i<9;i++) rr(ctx,36,96+i*44,358-(i%3)*60,12,6), ctx.fill();
+  // highlight sweep
+  ctx.fillStyle='rgba(127,216,190,0.5)'; rr(ctx,36,96+3*44-8,358,22,6); ctx.fill();
+  ctx.restore();
+}
+
+function drawScene(ctx, t, u){
+  ctx.fillStyle = PAL.paper; ctx.fillRect(0,0,W,H);
+  drawGrid(ctx,{step:120,alpha:0.25});
+  drawCapsule(ctx, 60, 52, '11 · 文献阅读 READER', {bg:PAL.ink, fg:AC, size:24});
+
+  // stacked pages (left)
+  const p1=popAt(t,0.15,0.35);
+  if(p1>0){ ctx.save(); ctx.translate(180+(1-p1)*120, 240); ctx.scale(p1,p1); page(ctx,0,60,-0.06); ctx.restore(); }
+  const p2=popAt(t,0.35,0.35);
+  if(p2>0){ ctx.save(); ctx.translate(360+(1-p2)*140, 200); ctx.scale(p2,p2); page(ctx,0,0,0.03); ctx.restore(); }
+
+  // flow: 划线 → 笔记 → AI 摘要 (right)
+  const steps=[['① 划线收藏',AC],['② 自动笔记',PAL.ink],['③ AI 摘要','#F0EEE7']];
+  steps.forEach((s,i)=>{
+    const p=popAt(t,0.9+i*0.35,0.3);
+    if(p<=0) return;
+    ctx.save(); ctx.translate(980+(1-p)*80, 300+i*150); ctx.scale(p,p);
+    drawCapsule(ctx,0,0,s[0],{bg:s[1],fg:s[1]===AC?PAL.ink:(s[1]===PAL.ink?AC:PAL.ink),size:26,padX:22,padY:13});
+    ctx.restore();
+    if(i<2){
+      ctx.strokeStyle=PAL.ink; ctx.lineWidth=3; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(1110, 300+i*150+70); ctx.lineTo(1110, 300+(i+1)*150-6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(1100, 300+(i+1)*150-16); ctx.lineTo(1110, 300+(i+1)*150-2); ctx.lineTo(1120, 300+(i+1)*150-16); ctx.stroke();
+    }
+  });
+
+  // big statement
+  const bp=popAt(t,1.25,0.35);
+  if(bp>0){
+    ctx.save(); ctx.translate(690, 830); ctx.scale(bp,bp);
+    ctx.font=atlasFont('900',96); ctx.fillStyle=PAL.ink;
+    ctx.fillText('读论文，像读报告一样', 0, 0);
+    ctx.fillText('轻松。', 0, 110);
+    const wA=ctx.measureText('读论文，像读报告一样').width;
+    ctx.fillStyle=AC; ctx.fillRect(0, 26, wA*1.02, 16);
+    ctx.restore();
+  }
+  drawStamp(ctx,'DATASHINE · READER',{size:20});
+}
+</script>
+<script src="seg_boot.js"></script>
+</body></html>

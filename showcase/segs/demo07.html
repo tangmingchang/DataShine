@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#F7F5F0}canvas{display:block}</style>
+<script src="../common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const seg = createSegment();
+window.DURATION = seg.duration;
+const AC = '#7FD8BE';
+
+const Q = '哪个主导产业增速最快？差异显著吗？';
+const A1 = '数字产业平均增速 6.3% 居首。t 检验 p = 0.010 < 0.05，差异显著；d = 0.94 属大效应。建议：分组绘制箱线图探索。';
+const Q2 = '帮我给出该结论的依据';
+const A2 = '依据：GROUP BY 查询 → 数字 6.3% 最高；t 检验 p = 0.010；效应量 d = 0.94。三步均可复现。';
+
+const cursorPts = [
+  [0.4, 960, 940],
+  [2.9, 1405, 891, 1],   // click send
+  [9.6, 1850, 250, 1],   // toggle network off
+  [12.5, 1405, 891, 1],  // send again
+];
+
+function bubble(ctx, x, y, w, h, dark){
+  rr(ctx,x,y,w,h,16);
+  ctx.fillStyle = dark? PAL.ink : '#FFFFFF'; ctx.fill();
+  ctx.strokeStyle = dark? PAL.ink : PAL.line; ctx.lineWidth=2;
+  rr(ctx,x,y,w,h,16); ctx.stroke();
+}
+
+function drawScene(ctx, t, u){
+  ctx.fillStyle = PAL.paper; ctx.fillRect(0,0,W,H);
+  drawGrid(ctx,{step:120,alpha:0.3});
+  drawCapsule(ctx, 60, 52, '07 · AI 问答 ASK · 实机演示', {bg:PAL.ink, fg:AC, size:24});
+  // engine status chips
+  const offline = t>=9.6;
+  drawCapsule(ctx, 1620, 52, offline?'⚠ 网络中断 · 自动降级':'DeepSeek 已连接', {bg:offline?'#FFE9E9':'#EEF6E8', fg:offline?'#C0392B':'#2F6B12', size:21, padX:14, padY:8});
+
+  const bx=340, by=140, bw=1180, bh=800;
+  drawWindow(ctx, bx, by, bw, bh, '智能问答 · DataShine Copilot', {bg:'#FAF9F5'});
+  // user question 1
+  const qp = popAt(t, 0.5, 0.25);
+  if(qp>0){
+    ctx.save(); ctx.globalAlpha=Math.min(1,qp);
+    const qs = typed(Q, t-0.6, 22);
+    const qw = Math.max(420, qs.length*26+60);
+    bubble(ctx, bx+bw-60-qw, by+100, qw, 72, true);
+    ctx.font=atlasFont(600,24); ctx.fillStyle=PAL.paper;
+    ctx.fillText(qs + (t<1.9&&Math.floor(t*6)%2===0?'▌':''), bx+bw-60-qw+26, by+145);
+    ctx.restore();
+  }
+  // thinking dots
+  if(t>2.95 && t<3.9){
+    const dots = 1+Math.floor((t*3)%3);
+    ctx.font=atlasFont(800,30); ctx.fillStyle='#9B978B';
+    ctx.fillText('.'.repeat(dots), bx+70, by+220);
+    drawCapsule(ctx, bx+120, by+200, '思考中', {bg:'#F0EEE7',fg:'#9B978B',size:19,padX:12,padY:6});
+  }
+  // answer 1 streams (compact bubble: badge + 2 lines + mini chart, 400..670)
+  if(t>=3.9){
+    const as1 = typed(A1, t-4.0, 30);
+    const lines = [];
+    for(let i=0;i<Math.ceil(as1.length/40);i++) lines.push(as1.slice(i*40,(i+1)*40));
+    const ah = Math.min(96 + lines.length*40 + 134, 270);
+    bubble(ctx, bx+40, by+260, bw-160, ah, false);
+    drawCapsule(ctx, bx+64, by+276, offline?'规则引擎 · 已降级':'DeepSeek', {bg:offline?'#FFE9E9':AC, fg:offline?'#C0392B':PAL.ink, size:17, padX:10, padY:4});
+    ctx.font=atlasFont(600,23); ctx.fillStyle=PAL.ink;
+    lines.forEach((ln,i)=> ctx.fillText(ln, bx+64, by+340+i*40));
+    // mini chart in bubble
+    if(as1.length > A1.length*0.55){
+      const mp = clamp((t-4.0-A1.length*0.55/30)/0.8, 0, 1);
+      miniBars(ctx, bx+80, by+420, 420, 70, [63,61,60,52,50,44], {color:AC, prog:mp});
+      miniBars(ctx, bx+560, by+420, 420, 70, [31,28,24,20,17,12], {color:'#C9C5B8', prog:mp});
+      ctx.font=atlasFont(600,19); ctx.fillStyle='#9B978B';
+      ctx.fillText('各产业平均增速 %（数字 6.3 领先）', bx+80, by+514);
+    }
+  }
+  // offline indicator: network icon
+  const nw = [1850, 250];
+  ctx.beginPath(); ctx.arc(nw[0], nw[1], 34, 0, Math.PI*2);
+  ctx.fillStyle = offline? '#FFE9E9':'#EEF6E8'; ctx.fill();
+  ctx.strokeStyle = offline? '#C0392B':'#2F6B12'; ctx.lineWidth=4; ctx.stroke();
+  ctx.font=atlasFont(800,30); ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillStyle = offline? '#C0392B':'#2F6B12';
+  ctx.fillText(offline?'✕':'⇅', nw[0], nw[1]+2); ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+  ctx.font=atlasFont(700,20); ctx.fillStyle=PAL.inkSoft;
+  ctx.fillText('网络', nw[0], nw[1]+66);
+  // offline event caption (between answer 1 and degraded answer)
+  if(offline){
+    const op = popAt(t, 9.7, 0.28);
+    ctx.save(); ctx.translate(bx+bw/2, by+550); ctx.scale(op,op);
+    drawCapsule(ctx,0,0,'网络波动 · 0.3s 自动切换规则引擎 · 服务不中断',{bg:'#FFF6DB',fg:'#8A6D00',size:21,padX:18,padY:10,align:'center'});
+    ctx.restore();
+  }
+  // degraded answer (compact, sits above the input bar)
+  if(t>=11.6){
+    const as2 = typed(A2, t-11.8, 48);
+    const lines2 = [];
+    for(let i=0;i<Math.ceil(as2.length/40);i++) lines2.push(as2.slice(i*40,(i+1)*40));
+    const ah2 = 50 + lines2.length*34 + 8;
+    bubble(ctx, bx+40, by+600, bw-160, Math.min(ah2,118), false);
+    drawCapsule(ctx, bx+64, by+614, '规则引擎 · 离线可用', {bg:'#FFE9E9',fg:'#C0392B',size:17,padX:10,padY:4});
+    ctx.font=atlasFont(600,22); ctx.fillStyle=PAL.ink;
+    lines2.forEach((ln,i)=> ctx.fillText(ln, bx+64, by+648+i*34));
+  }
+  // input bar
+  const iy = by+bh-78;
+  rr(ctx, bx+40, iy, bw-260, 62, 31); ctx.fillStyle='#FFFFFF'; ctx.fill();
+  ctx.strokeStyle=PAL.line; ctx.lineWidth=2; rr(ctx, bx+40, iy, bw-260, 62, 31); ctx.stroke();
+  const curQ = t<2.9? typed(Q, t-0.6, 22) : (t>10.6&&t<12.5? typed(Q2, t-10.7, 24):'');
+  ctx.font=atlasFont(600,24); ctx.fillStyle=PAL.ink;
+  ctx.fillText(curQ + ((t<1.9||(t>10.6&&t<11.4))&&Math.floor(t*6)%2===0?'▌':''), bx+72, iy+40);
+  rr(ctx, bx+bw-190, iy, 150, 62, 31); ctx.fillStyle=PAL.ink; ctx.fill();
+  ctx.font=atlasFont(800,24); ctx.fillStyle=AC; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('发送 ➤', bx+bw-115, iy+32); ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+
+  const cur = cursorAt(t, cursorPts);
+  drawCursor(ctx, cur);
+  drawCountdown(ctx,u,seg.duration);
+  drawStamp(ctx,'DATASHINE · ASK · LIVE',{size:20});
+}
+</script>
+<script src="demo_boot.js"></script>
+</body></html>

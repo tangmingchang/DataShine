@@ -1,0 +1,10 @@
+﻿gh : 
+所在位置 行:15 字符: 1770
++ ... dumb'; "" | gh auth login --hostname github.com --git-protocol https  ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+! First copy your one-time code: 1202-5563
+Open this URL to continue in your web browser: https://github.com/login/device
+failed to authenticate via web browser: Post "https://api.github.com/graphql": EOF

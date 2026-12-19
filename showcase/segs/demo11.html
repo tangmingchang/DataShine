@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#F7F5F0}canvas{display:block}</style>
+<script src="../common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const seg = createSegment();
+window.DURATION = seg.duration;
+const AC = '#7FD8BE';
+
+/* PDF page 1 — abstract */
+const P1_TITLE = ['Agent-as-a-Judge:', '用智能体评估智能体'];
+const P1_LINES = [
+  '提出以 LLM 智能体替代人工评审，',
+  '自动评估代码智能体的产出质量。',
+  '在代码生成基准上，与人工评审',
+  '一致率达 87%，评审成本下降 97%，',
+  '单次评测从小时级缩短到分钟级。',
+];
+/* PDF page 2 — experiments */
+const P2_TITLE = ['3 · Experiments', '与人工评审对比'];
+const P2_TABLE = [['一致率','87%'],['评审成本','-97%'],['评测延迟','分钟级']];
+const P2_LINES = [
+  '结果表明：智能体评审器可替代',
+  '大部分人工评审流程，且结论',
+  '可复现、可审计。',
+];
+
+const cursorPts = [
+  [0.4, 960, 540],
+  [1.7, 460, 420, 1],    // open the PDF
+  [4.15, 1222, 244, 1],   // next page ▶
+  [6.1, 330, 620, 0],     // sweep over the key table row
+  [9.0, 1030, 660, 1],    // AI 摘要
+  [12.4, 960, 500, 0],
+];
+
+function drawPdfPage(ctx, x, y, pg, hl){
+  // hl: the active highlight (page 2, table row 1)
+  // paper
+  ctx.save();
+  ctx.shadowColor='rgba(10,10,10,0.12)'; ctx.shadowBlur=18; ctx.shadowOffsetY=6;
+  rr(ctx,x,y,640,620,8); ctx.fillStyle='#FFFFFF'; ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle=PAL.line; ctx.lineWidth=2; rr(ctx,x,y,640,620,8); ctx.stroke();
+  const title = pg===1?P1_TITLE:P2_TITLE;
+  const lines = pg===1?P1_LINES:P2_LINES;
+  // title
+  ctx.font=atlasFont(900,30); ctx.fillStyle=PAL.ink;
+  title.forEach((s,i)=> ctx.fillText(s, x+48, y+70+i*42));
+  ctx.font=atlasFont(600,19); ctx.fillStyle='#9B978B';
+  ctx.fillText(pg===1?'Mialon et al. · ACL 2025 · 开源':'代码生成基准 · 4 款智能体 · 216 条样本', x+48, y+168);
+  ctx.strokeStyle=PAL.line; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(x+48,y+192); ctx.lineTo(x+592,y+192); ctx.stroke();
+  // section head
+  ctx.font=atlasFont(800,22); ctx.fillStyle=PAL.ink;
+  ctx.fillText(pg===1?'Abstract':'Table 2', x+48, y+236);
+  // body lines
+  ctx.font=atlasFont(500,21);
+  if(pg===1){
+    lines.forEach((ln,i)=>{
+      ctx.fillStyle=PAL.inkSoft;
+      ctx.fillText(ln, x+48, y+264+i*40);
+    });
+  } else {
+    P2_TABLE.forEach((r,i)=>{
+      const ry2=y+270+i*52;
+      if(hl && i===0){
+        ctx.fillStyle='rgba(127,216,190,0.45)';
+        rr(ctx,x+40,ry2-6,336,54,8); ctx.fill();
+      }
+      ctx.fillStyle='#FAF8F3'; rr(ctx,x+48,ry2,320,42,8); ctx.fill();
+      ctx.font=atlasFont(600,20); ctx.fillStyle='#9B978B'; ctx.fillText(r[0], x+70, ry2+28);
+      ctx.font=atlasFont(900,24); ctx.fillStyle=PAL.ink; ctx.fillText(r[1], x+250, ry2+29);
+    });
+    ctx.font=atlasFont(500,21); ctx.fillStyle=PAL.inkSoft;
+    lines.forEach((ln,i)=> ctx.fillText(ln, x+48, y+470+i*40));
+  }
+  // page number
+  ctx.font=monoFont(16); ctx.fillStyle='#B9B5A8'; ctx.textAlign='center';
+  ctx.fillText(`- ${pg*4+1} -`, x+320, y+596); ctx.textAlign='left';
+}
+
+function drawScene(ctx, t, u){
+  ctx.fillStyle = PAL.paper; ctx.fillRect(0,0,W,H);
+  drawGrid(ctx,{step:120,alpha:0.3});
+  drawCapsule(ctx, 60, 52, '11 · 文献阅读 READER · 实机演示', {bg:PAL.ink, fg:AC, size:24});
+  drawStepBar(ctx, 0, 52, ['筛选','打开 PDF','划线笔记','AI 摘要'], t<1.7?0:(t<4.2?1:(t<9?2:3)), {accent:AC, right:1860});
+
+  const bx=130, by=150, bw=1180, bh=780;
+  drawWindow(ctx, bx, by, bw, bh, '文献阅读 · Agent-as-a-Judge · ACL 2025', {bg:'#FFFFFF'});
+  // page nav (top right inside window)
+  const pageNo = t>=4.7? 4 : 3;
+  ctx.font=monoFont(22,700); ctx.fillStyle=PAL.ink; ctx.textAlign='center'; ctx.textBaseline='middle';
+  rr(ctx, bx+bw-300, by+72, 44, 44, 22); ctx.fillStyle='#F0EEE7'; ctx.fill();
+  ctx.fillText('◀', bx+bw-278, by+95);
+  rr(ctx, bx+bw-110, by+72, 44, 44, 22); ctx.fillStyle='#F0EEE7'; ctx.fill();
+  ctx.fillText('▶', bx+bw-88, by+95);
+  ctx.font=monoFont(22,700); ctx.fillStyle=PAL.inkSoft;
+  ctx.fillText(`${pageNo} / 12`, bx+bw-183, by+95);
+  ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+
+  // PDF page with flip at 4.2..4.7
+  const openP = popAt(t, 1.7, 0.3);
+  if(openP>0){
+    ctx.save(); ctx.globalAlpha=Math.min(1,openP);
+    rr(ctx, bx+6, by+6, bw-12, bh-12, 12); ctx.clip();   // keep flip pages inside the window
+    const px0 = bx+50, py0 = by+140;
+    const hl = t>6.4;
+    if(t<4.2){
+      drawPdfPage(ctx, px0, py0, 1, false);
+    } else if(t<4.7){
+      const fp = ease.inOutCubic((t-4.2)/0.5);
+      drawPdfPage(ctx, px0-640*fp, py0, 1, false);
+      drawPdfPage(ctx, px0+640*(1-fp), py0, 2, hl);
+    } else {
+      drawPdfPage(ctx, px0, py0, 2, hl);
+    }
+    ctx.restore();
+  }
+
+  // right column: notes stack
+  const nx = bx+740, nw = 390;
+  // 划线收藏
+  const hp = popAt(t, 6.9, 0.28);
+  if(hp>0){
+    ctx.save(); ctx.translate(nx, by+140); ctx.scale(hp,hp);
+    rr(ctx,0,0,nw,180,12); ctx.fillStyle='#FAF8F3'; ctx.fill();
+    ctx.strokeStyle=PAL.line; ctx.lineWidth=2; rr(ctx,0,0,nw,180,12); ctx.stroke();
+    drawCapsule(ctx, 20, 16, '划线收藏', {bg:AC, fg:PAL.ink, size:18, padX:12, padY:5});
+    ctx.font=monoFont(20,700); ctx.fillStyle=PAL.ink;
+    ctx.fillText('“一致率 87%，评审成本', 24, 92);
+    ctx.fillText('下降 97%” — Table 2', 24, 124);
+    ctx.font=atlasFont(600,19); ctx.fillStyle='#9B978B';
+    ctx.fillText('笔记：评估器可靠性 ✓', 24, 156);
+    ctx.restore();
+  }
+  // AI 摘要
+  const ap = popAt(t, 9.0, 0.28);
+  if(ap>0){
+    ctx.save(); ctx.translate(nx, by+348); ctx.scale(ap,ap);
+    rr(ctx,0,0,nw,230,12); ctx.fillStyle='#FAF8F3'; ctx.fill();
+    ctx.strokeStyle=PAL.line; ctx.lineWidth=2; rr(ctx,0,0,nw,230,12); ctx.stroke();
+    drawCapsule(ctx, 20, 16, 'AI 摘要', {bg:PAL.ink, fg:AC, size:18, padX:12, padY:5});
+    ctx.font=atlasFont(600,20); ctx.fillStyle=PAL.ink;
+    const s = typed('本节核心：Agent 评审一致率 87%，成本 -97%。适用于大规模回归评测。', t-9.2, 24);
+    for(let i=0;i<Math.ceil(s.length/16);i++) ctx.fillText(s.slice(i*16,(i+1)*16), 24, 88+i*32);
+    ctx.restore();
+  }
+  // 相关文献
+  const rp = popAt(t, 11.0, 0.28);
+  if(rp>0){
+    ctx.save(); ctx.translate(nx, by+606); ctx.scale(rp,rp);
+    rr(ctx,0,0,nw,150,12); ctx.fillStyle='#FAF8F3'; ctx.fill();
+    ctx.strokeStyle=PAL.line; ctx.lineWidth=2; rr(ctx,0,0,nw,150,12); ctx.stroke();
+    drawCapsule(ctx, 20, 16, '相关文献', {bg:'#F0EEE7', fg:PAL.ink, size:18, padX:12, padY:5});
+    ctx.font=atlasFont(600,19); ctx.fillStyle=PAL.ink;
+    ctx.fillText('SWE-bench Verified · 引用 892', 24, 88);
+    ctx.fillText('ToolFormer · NeurIPS 2024', 24, 122);
+    ctx.restore();
+  }
+
+  // right rail: chips
+  const rx=1390;
+  ['PDF 本地渲染','划线自动收藏','AI 逐段摘要','BibTeX 一键复制'].forEach((c,i)=>{
+    const p=popAt(t, 1.0+i*0.2, 0.25);
+    if(p>0){ ctx.save(); ctx.translate(rx, 180+i*90); ctx.scale(p,p);
+      drawCapsule(ctx,0,0,c,{bg:'#FFFFFF',fg:PAL.ink,size:22,padX:18,padY:11}); ctx.restore(); }
+  });
+
+  const cur = cursorAt(t, cursorPts);
+  drawCursor(ctx, cur);
+  drawStamp(ctx,'DATASHINE · READER · LIVE',{size:20});
+}
+</script>
+<script src="demo_boot.js"></script>
+</body></html>

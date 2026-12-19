@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#F7F5F0}canvas{display:block}</style>
+<script src="../common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const seg = createSegment();
+window.DURATION = seg.duration;
+const AC = '#D4F542';
+
+const cursorPts = [
+  [0.4, 960, 540],
+  [1.2, 390, 322, 1],    // open 检验类型 dropdown
+  [1.55, 500, 390, 1],   // pick 独立样本 t 检验
+  [2.8, 390, 882, 1],    // click 运行检验
+  [12.0, 960, 400, 0],
+];
+
+function drawScene(ctx, t, u){
+  ctx.fillStyle = PAL.paper; ctx.fillRect(0,0,W,H);
+  drawGrid(ctx,{step:120,alpha:0.3});
+  drawCapsule(ctx, 60, 52, '06 · 统计工作台 STATS · 实机演示', {bg:PAL.ink, fg:AC, size:24});
+  drawStepBar(ctx, 0, 52, ['选检验','设变量','运行','解读'], t<1.2?0:(t<2.8?1:(t<9?2:3)), {accent:AC, right:1860});
+
+  // left: config panel
+  const bx=130, by=150, bw=520, bh=780;
+  drawWindow(ctx, bx, by, bw, bh, '检验配置', {bg:'#FFFFFF'});
+  // 检验类型 dropdown
+  ctx.font=atlasFont(700,22); ctx.fillStyle='#9B978B'; ctx.fillText('检验类型', bx+36, by+120);
+  const ddOpen = t>1.15 && t<1.6;
+  const ddSel = t>=1.5;
+  rr(ctx,bx+36,by+140,448,64,10); ctx.fillStyle= ddSel?'#F2F0EA':'#F0EEE7'; ctx.fill();
+  ctx.strokeStyle=PAL.line; ctx.lineWidth=2; rr(ctx,bx+36,by+140,448,64,10); ctx.stroke();
+  ctx.font=atlasFont(800,24); ctx.fillStyle=PAL.ink;
+  ctx.fillText(ddSel?'独立样本 t 检验':'选择检验方法 ▾', bx+64, by+180);
+  if(ddSel) drawCapsule(ctx, bx+330, by+158, '9 类之一', {bg:AC,fg:PAL.ink,size:17,padX:10,padY:4});
+  if(ddOpen){
+    ['独立样本 t 检验','单因素方差分析','卡方检验','Mann-Whitney U'].forEach((o,i)=>{
+      rr(ctx,bx+36,by+214+i*58,448,52,8);
+      ctx.fillStyle = i===0?PAL.ink:'#FFFFFF'; ctx.fill();
+      ctx.strokeStyle=PAL.line; ctx.lineWidth=1.5; rr(ctx,bx+36,by+214+i*58,448,52,8); ctx.stroke();
+      ctx.font=atlasFont(600,21); ctx.fillStyle= i===0?AC:PAL.ink;
+      ctx.fillText(o, bx+64, by+246+i*58);
+    });
+  }
+  // variables
+  const varP = popAt(t, 1.9, 0.25);
+  if(varP>0){
+    ctx.save(); ctx.globalAlpha=Math.min(1,varP);
+    ctx.font=atlasFont(700,22); ctx.fillStyle='#9B978B';
+    ctx.fillText('分组变量（分类）', bx+36, by+320);
+    drawCapsule(ctx, bx+36, by+340, '主导产业 · 5 组', {bg:'#F2F0EA',fg:PAL.ink,size:21,padX:16,padY:10});
+    ctx.fillText('因变量（数值）', bx+36, by+440);
+    drawCapsule(ctx, bx+36, by+460, '增速 · %', {bg:'#F2F0EA',fg:PAL.ink,size:21,padX:16,padY:10});
+    // options
+    ['置信水平 95%','双尾检验','Welch 校正 ✓'].forEach((o,i)=>{
+      ctx.font=monoFont(19,700); ctx.fillStyle=PAL.ink;
+      ctx.fillText('☑ '+o, bx+36, by+560+i*44);
+    });
+    ctx.restore();
+  }
+  // run button
+  rr(ctx, bx+36, by+700, 448, 64, 32);
+  ctx.fillStyle = t<2.8?PAL.ink:(t<6?'#E9E6DD':'#1B3A12'); ctx.fill();
+  ctx.font=atlasFont(800,24);
+  ctx.fillStyle = t<2.8?AC:(t<6?PAL.inkSoft:'#D4F542');
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(t<2.8?'运行检验 ▶':(t<6?'检验中…':'✓ 检验完成'), bx+260, by+733); ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+
+  // right: results
+  const rx=700, ry=150, rw=1090, rh=780;
+  drawWindow(ctx, rx, ry, rw, rh, '检验结果 · 独立样本 t 检验', {bg:'#FFFFFF'});
+  const runT = 2.9;
+  // Levene pre-check
+  const lp = popAt(t, runT+0.4, 0.3);
+  if(lp>0){
+    ctx.save(); ctx.globalAlpha=Math.min(1,lp);
+    ctx.font=atlasFont(700,22); ctx.fillStyle='#9B978B'; ctx.fillText('前置 · Levene 方差齐性', rx+40, ry+120);
+    ctx.font=monoFont(24,700); ctx.fillStyle=PAL.ink;
+    ctx.fillText('F = 1.24    p = 0.31', rx+40, ry+160);
+    drawCapsule(ctx, rx+430, ry+136, '✓ 方差齐 · 用标准 t', {bg:'#EEF6E8',fg:'#2F6B12',size:19,padX:12,padY:6});
+    ctx.restore();
+  }
+  // main table
+  const tp = popAt(t, runT+1.0, 0.3);
+  if(tp>0){
+    ctx.save(); ctx.globalAlpha=Math.min(1,tp);
+    const cols=['统计量','df','p 值','Cohen\'s d','95% CI'];
+    const vals=['t = 2.87','18','0.010 **','0.94','[0.23, 1.62]'];
+    // header row
+    ctx.fillStyle=PAL.ink; rr(ctx, rx+40, ry+210, rw-80, 56, 8); ctx.fill();
+    ctx.font=atlasFont(800,22); ctx.fillStyle=PAL.paper;
+    cols.forEach((c,i)=> ctx.fillText(c, rx+70+i*200, ry+245));
+    // value row
+    const rp2 = clamp((t-runT-1.2)/0.5,0,1);
+    ctx.font=monoFont(26,700); ctx.fillStyle=PAL.ink;
+    const showN = Math.ceil(vals.join('').length*rp2);
+    let acc=0;
+    vals.forEach((v,i)=>{
+      const chars = Math.max(0, Math.min(v.length, showN-acc)); acc+=v.length;
+      ctx.fillText(v.slice(0,chars), rx+70+i*200, ry+310);
+    });
+    ctx.strokeStyle=PAL.line; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(rx+40,ry+326); ctx.lineTo(rx+rw-40,ry+326); ctx.stroke();
+    // significance stars
+    const sp2 = popAt(t, runT+2.0, 0.35);
+    if(sp2>0){
+      ctx.save(); ctx.translate(rx+rw-260, ry+210); ctx.scale(sp2,sp2);
+      ctx.font=atlasFont(900,54); ctx.fillStyle=AC;
+      ctx.strokeStyle=PAL.ink; ctx.lineWidth=2;
+      ctx.strokeText('**', 0, 46); ctx.fillText('**', 0, 46);
+      ctx.restore();
+    }
+    // effect badge
+    const ep = popAt(t, runT+2.4, 0.3);
+    if(ep>0){
+      ctx.save(); ctx.translate(rx+40, ry+360); ctx.scale(ep,ep);
+      drawCapsule(ctx,0,0,'效应量 |d| = 0.94 · 大效应',{bg:PAL.ink,fg:AC,size:22,padX:18,padY:10});
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  // forest plot (CI bar)
+  const fp = popAt(t, runT+2.9, 0.3);
+  if(fp>0){
+    ctx.save(); ctx.globalAlpha=Math.min(1,fp);
+    ctx.font=atlasFont(700,22); ctx.fillStyle='#9B978B'; ctx.fillText('效应量森林图', rx+40, ry+470);
+    const fx0=rx+320, fx1=rx+rw-80, fcy=ry+530;
+    // zero line
+    ctx.strokeStyle='#C9C5B8'; ctx.lineWidth=2; ctx.setLineDash([8,8]);
+    ctx.beginPath(); ctx.moveTo(fx0+(fx1-fx0)*0.2, fcy-60); ctx.lineTo(fx0+(fx1-fx0)*0.2, fcy+60); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font=atlasFont(600,19); ctx.fillStyle='#9B978B'; ctx.fillText('0', fx0+(fx1-fx0)*0.2, fcy+86);
+    ctx.fillText('d = 0.94', fx0+(fx1-fx0)*0.72, fcy+86);
+    // CI bar
+    const cw2=clamp((t-runT-3.0)/0.8,0,1);
+    const bx1=fx0+(fx1-fx0)*(0.2+0.23*cw2), bx2=fx0+(fx1-fx0)*(0.2+0.85*cw2);
+    ctx.strokeStyle=PAL.ink; ctx.lineWidth=8; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(bx1,fcy); ctx.lineTo(bx2,fcy); ctx.stroke();
+    [bx1,bx2].forEach(bx_=>{ ctx.beginPath(); ctx.moveTo(bx_,fcy-18); ctx.lineTo(bx_,fcy+18); ctx.stroke(); });
+    ctx.beginPath(); ctx.arc(fx0+(fx1-fx0)*0.61, fcy, 11, 0, Math.PI*2); ctx.fillStyle=AC; ctx.fill();
+    ctx.strokeStyle=PAL.ink; ctx.lineWidth=3; ctx.stroke();
+    ctx.restore();
+  }
+  // AI 解读 card
+  const ap = popAt(t, 9.2, 0.3);
+  if(ap>0){
+    ctx.save(); ctx.translate(rx+40, ry+620); ctx.scale(ap,ap);
+    rr(ctx,0,0,rw-80,130,12); ctx.fillStyle='#FAF8F3'; ctx.fill();
+    drawCapsule(ctx, 20, 18, 'AI 解读', {bg:AC,fg:PAL.ink,size:19,padX:12,padY:5});
+    ctx.font=atlasFont(600,23); ctx.fillStyle=PAL.ink;
+    const txt='数字产业增速显著高于其他产业（p=0.010<0.05，双尾）。效应量 d=0.94 为大效应，建议追加事后多重比较。';
+    const s = typed(txt, t-9.4, 26);
+    // wrap ~38 chars
+    for(let i=0;i<Math.ceil(s.length/38);i++){
+      ctx.fillText(s.slice(i*38,(i+1)*38), 22, 74+i*34);
+    }
+    ctx.restore();
+  }
+
+  const cur = cursorAt(t, cursorPts);
+  drawCursor(ctx, cur);
+  drawCountdown(ctx,u,seg.duration);
+  drawStamp(ctx,'DATASHINE · STATS · LIVE',{size:20});
+}
+</script>
+<script src="demo_boot.js"></script>
+</body></html>

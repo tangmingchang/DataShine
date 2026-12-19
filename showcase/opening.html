@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#F7F5F0}canvas{display:block}</style>
+<script src="common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const DUR = 8.0;
+window.DURATION = DUR;
+
+const CODE = [
+  '$ datashine init --pipeline full',
+  '> crawl   weibo --auth qr-scan',
+  '> profile --quality auto',
+  '> recommend --charts',
+  '> visualize --engine dual',
+  '> query   duckdb --readonly',
+  '> stats   9-tests --spss',
+  '> ask     deepseek --fallback rules',
+  '> mcp     serve --tools 9',
+  '> report  generate --insight llm'
+];
+
+const rnd = mulberry32(42);
+const dots = [];
+for(let i=0;i<160;i++) dots.push({a:rnd()*Math.PI*2, r:rnd()*420, sp:0.4+rnd()*1.2, sz:2+rnd()*5});
+
+function drawCodeWindow(t){
+  const wx=110, wy=200, ww=560, wh=640;
+  drawWindow(ctx,wx,wy,ww,wh,'datashine — pipeline',{bg:'#141412',dark:true});
+  const lineH = 46, x0 = wx+34, y0 = wy+86;
+  const nLines = Math.min(CODE.length, Math.floor((t-0.2)/0.42)+1);
+  for(let i=0;i<nLines;i++){
+    const appT = clamp((t-0.2-i*0.42)/0.18,0,1);
+    const dy = (1-ease.outCubic(appT))*14;
+    ctx.globalAlpha = appT;
+    const s = CODE[i];
+    ctx.font = monoFont(24,700);
+    ctx.fillStyle = s.startsWith('$') ? PAL.accent : (s.startsWith('>') ? '#9BE8D8' : '#EDEBE4');
+    ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+    ctx.fillText(s, x0, y0+i*lineH+dy);
+    if(appT>=1 && i===nLines-1){ // caret
+      const cw = ctx.measureText(s).width;
+      ctx.fillStyle = PAL.accent;
+      ctx.fillRect(x0+cw+8, y0+i*lineH-16, 12, 22);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawLogo(t){
+  const cx = 790, cy = 430;
+  const name = 'DataShine';
+  const typedN = clamp(Math.floor(t/0.16),0,name.length);
+  ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+  ctx.font = atlasFont('900',136);
+  let x = cx;
+  for(let i=0;i<typedN;i++){
+    const ch = name[i];
+    const hit = i*0.16;
+    const p = clamp((t-hit)/0.2,0,1);
+    const sc = lerp(1.6,1,ease.outExpo(p));
+    const dy = lerp(26,0,ease.outExpo(p));
+    ctx.save();
+    ctx.translate(x, cy+dy);
+    ctx.scale(sc,sc);
+    ctx.fillStyle = PAL.ink;
+    ctx.fillText(ch, 0, 0);
+    const cw = ctx.measureText(ch).width;
+    ctx.restore();
+    x += cw;
+  }
+  // caret while typing
+  if(typedN<name.length && Math.floor(t*8)%2===0){
+    ctx.fillStyle = PAL.accent; ctx.fillRect(x+6, cy-106, 14, 134);
+  }
+  // underline sweep (match typed logo width)
+  const totalW = (()=>{ ctx.font=atlasFont('900',136); let w=0; for(const ch of name) w+=ctx.measureText(ch).width; return w; })();
+  const uw = totalW * ease.outCubic(clamp((t-1.7)/0.5,0,1));
+  if(t>1.7){
+    ctx.fillStyle = PAL.accent;
+    ctx.fillRect(cx, cy+30, uw, 15);
+  }
+  const sub = popAt(t, 2.35, 0.5);
+  if(sub>0){
+    ctx.save(); ctx.translate(cx+2, cy+62); ctx.scale(sub,sub); ctx.globalAlpha=Math.min(1,sub);
+    ctx.fillStyle = PAL.ink; ctx.font = atlasFont(700,42);
+    ctx.fillText('数据分析全流程智能体平台', 0, 0);
+    ctx.font = monoFont(21,700); ctx.fillStyle = PAL.inkSoft;
+    ctx.fillText('DATA · FULL-PIPELINE AGENT PLATFORM', 2, 50);
+    ctx.restore();
+  }
+  const pill = popAt(t, 5.4, 0.5);
+  if(pill>0){
+    ctx.save(); ctx.translate(cx, cy+210); ctx.scale(pill,pill);
+    drawCapsule(ctx, 0, 0, '「智启未来·体创万象」首届智能体节 参赛作品', {bg:PAL.ink,fg:PAL.accent,size:24,padX:22,padY:11});
+    ctx.restore();
+  }
+}
+
+function drawParticles(t){
+  // only appear in the crescendo (>=5.0s) + explosion at 7.8
+  if(t < 5.0) return;
+  const ex = clamp((t-7.78)/0.22,0,1);
+  const pcx = 790 + 470, pcy = 430;
+  ctx.save();
+  for(const d of dots){
+    let r = d.r * (0.35 + ex*2.6);
+    const a = lerp(0.2, 1, clamp((t-5.0)/1.4,0,1));
+    const ang = d.a + d.sp*(t-5.0)*(ex>0? 3:1);
+    const x = pcx + Math.cos(ang)*r, y = pcy + Math.sin(ang)*r*0.62;
+    ctx.globalAlpha = a * (1-ex*0.6);
+    ctx.beginPath(); ctx.arc(x,y,d.sz*(1+ex*1.5),0,Math.PI*2);
+    ctx.fillStyle = PAL.accent; ctx.fill();
+  }
+  ctx.restore(); ctx.globalAlpha=1;
+}
+
+window.renderFrame = (u)=>{
+  const t = u;   // renderer passes real seconds 0..DUR
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle = PAL.paper; ctx.fillRect(0,0,W,H);
+  drawGrid(ctx,{step:120,alpha:0.35});
+  drawCodeWindow(t);
+  drawParticles(t);
+  drawLogo(t);
+  // corner furniture
+  if(t>5.2){
+    const p = ease.outCubic(clamp((t-5.2)/0.4,0,1));
+    ctx.globalAlpha=p;
+    drawStamp(ctx,'DATASHINE · SHOWCASE 2026',{size:22,alpha:1});
+    drawCapsule(ctx,40,40,'INTERACTION ATLAS',{bg:PAL.accent,fg:PAL.ink,size:20});
+    ctx.globalAlpha=1;
+  }
+  // pre-beat pulse (sub boom 4.55) + final flash out
+  const boom = 1 + 0.035*Math.exp(-Math.pow((t-4.55)*6,2));
+  const flash = (t>7.86 && t<8.0) ? clamp((t-7.86)/0.06,0,1)*0.9 : 0;
+  ctx.setTransform(1,0,0,1,0,0);
+  if(boom>1.001){ ctx.translate(W/2,H/2); ctx.scale(boom,boom); ctx.translate(-W/2,-H/2); ctx.globalAlpha=0.06; ctx.fillStyle=PAL.accent; ctx.fillRect(0,0,W,H); ctx.globalAlpha=1; }
+  drawFlash(ctx, flash);
+};
+window.__ready = true;
+</script>
+</body></html>

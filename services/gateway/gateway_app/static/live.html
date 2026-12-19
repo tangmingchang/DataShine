@@ -1,0 +1,2314 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>个人数据档案 · DataShine Live</title>
+    <meta name="description" content="回答六道问题，生成可打印的六维个人数据档案。照片可选，答题和影像均在本机处理。">
+    <link rel="stylesheet" href="/static/styles.css">
+    <style>
+      :root {
+        --live-max: 1420px;
+        --live-serif: "Source Serif 4", "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
+        --live-muted: var(--gray-700);
+      }
+
+      .live-body { min-height: 100vh; }
+
+      /* ————————————————— 顶栏 ————————————————— */
+      .live-top {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        min-height: 66px;
+        padding: 0 max(26px, calc((100vw - var(--live-max)) / 2));
+        background: rgba(247, 245, 240, 0.94);
+        border-bottom: 1px solid var(--line);
+        backdrop-filter: blur(10px);
+      }
+
+      .live-top .brand { padding: 0; text-decoration: none; }
+      .live-top .brand-mark { width: 38px; height: 38px; border-radius: 10px; font-size: 12px; }
+      .live-top .brand strong { font-size: 19px; }
+      .live-top .brand small { font-size: 10px; letter-spacing: 0.08em; }
+
+      .live-crumb {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--live-muted);
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .live-crumb a { text-decoration: none; }
+      .live-crumb a:hover { color: var(--ink-950); }
+      .live-crumb b { color: var(--ink-950); font-weight: 800; }
+
+      .live-top-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-left: auto;
+      }
+
+      .live-clock {
+        color: var(--live-muted);
+        font-family: var(--font-num);
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        white-space: nowrap;
+      }
+
+      .live-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border: 1px solid var(--line-strong);
+        border-radius: 999px;
+        background: var(--white);
+        color: var(--ink-950);
+        font-size: 13px;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+
+      .live-tag i {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 0 2px rgba(212, 245, 66, 0.35);
+      }
+
+      .live-icon-btn {
+        width: 44px;
+        height: 44px;
+        min-height: 0;
+        padding: 0;
+        border: 1px solid var(--line-strong);
+        border-radius: 9px;
+        background: var(--white);
+        color: var(--ink-950);
+        font-size: 19px;
+        line-height: 1;
+        cursor: pointer;
+        transform: none;
+      }
+
+      .live-icon-btn:hover { background: var(--gray-100); transform: none; }
+
+      /* ————————————————— 页头 ————————————————— */
+      .live-main {
+        max-width: var(--live-max);
+        margin: 0 auto;
+        padding: 30px 26px 32px;
+      }
+
+      .live-head { margin-bottom: 22px; }
+
+      .live-head h1 {
+        font-family: var(--font-display);
+        font-size: clamp(34px, 4vw, 54px);
+        font-weight: 900;
+        line-height: 1.14;
+        letter-spacing: -0.025em;
+      }
+
+      .live-head h1::after {
+        content: "";
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin-left: 8px;
+        border-radius: 50%;
+        background: var(--accent);
+        vertical-align: 0.32em;
+      }
+
+      .live-lead {
+        margin-top: 10px;
+        color: var(--live-muted);
+        font-size: 17px;
+        font-weight: 500;
+        line-height: 1.65;
+      }
+
+      .live-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(340px, 32%);
+        gap: 24px;
+        align-items: start;
+      }
+
+      /* ————————————————— 答题面板 ————————————————— */
+      .quiz-panel {
+        min-width: 0;
+        padding: 20px 24px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--white);
+        box-shadow: var(--shadow-float);
+      }
+
+      .quiz-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .quiz-head h2 { font-size: 22px; font-weight: 900; }
+
+      .quiz-head span:last-child {
+        color: var(--ink-950);
+        background: var(--accent-soft);
+        padding: 4px 10px;
+        border-radius: 8px;
+        font-family: var(--font-num);
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+      }
+
+      .quiz-progress {
+        height: 7px;
+        margin: 10px 0 12px;
+        border-radius: 99px;
+        background: var(--gray-200);
+        overflow: hidden;
+      }
+
+      .quiz-progress span {
+        display: block;
+        height: 100%;
+        width: 0;
+        border-radius: inherit;
+        background: var(--ink-950);
+        transition: width 0.3s ease;
+      }
+
+      .quiz-form { display: grid; gap: 13px; }
+
+      .q {
+        display: grid;
+        grid-template-columns: 38px minmax(0, 1fr);
+        gap: 12px;
+        padding-top: 13px;
+        border-top: 1px solid var(--line);
+      }
+
+      .q:first-child { border-top: none; padding-top: 4px; }
+
+      .q-no {
+        padding-top: 2px;
+        color: var(--live-muted);
+        font-family: var(--font-num);
+        font-size: 22px;
+        font-weight: 900;
+        letter-spacing: -0.04em;
+        line-height: 1;
+      }
+
+      .q-body { min-width: 0; }
+
+      .q-title {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        margin-bottom: 8px;
+        font-size: 18px;
+        font-weight: 800;
+        line-height: 1.3;
+        letter-spacing: -0.01em;
+      }
+
+      .q-title em {
+        margin-left: auto;
+        color: var(--live-muted);
+        font-size: 14px;
+        font-style: normal;
+        font-weight: 700;
+      }
+      .q-title em span { color: var(--ink-950); font-weight: 900; }
+
+      .field-row { display: grid; gap: 9px; }
+      .field-row.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .field { display: block; min-width: 0; }
+
+      .field > span {
+        display: flex;
+        align-items: baseline;
+        gap: 5px;
+        margin-bottom: 5px;
+        color: var(--live-muted);
+        font-size: 14px;
+        font-weight: 800;
+        line-height: 1.3;
+        letter-spacing: 0.02em;
+      }
+
+      .field input[type="text"],
+      .field input[type="number"],
+      .field select {
+        width: 100%;
+        height: 44px;
+        min-height: 0;
+        margin-bottom: 0;
+        padding: 0 11px;
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+        background: var(--white);
+        color: var(--ink-950);
+        font-family: var(--font-sans);
+        font-size: 16px;
+        font-weight: 600;
+        outline: none;
+      }
+
+      .field input:focus,
+      .field select:focus {
+        outline: none;
+        border-color: var(--ink-950);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+      }
+
+      .field input::placeholder { color: var(--live-muted); font-weight: 500; }
+      .field input[type="number"] { -moz-appearance: textfield; }
+      .field input[type="number"]::-webkit-outer-spin-button,
+      .field input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+      .field-line {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .field-line output {
+        color: var(--ink-950);
+        font-family: var(--font-num);
+        font-size: 12px;
+        font-weight: 900;
+        letter-spacing: -0.02em;
+      }
+
+      .field-line output small {
+        margin-left: 2px;
+        color: var(--gray-500);
+        font-size: 9px;
+        font-weight: 700;
+      }
+
+      .range-wrap { display: flex; align-items: center; gap: 10px; }
+
+      .range-wrap input[type="range"] {
+        flex: 1;
+        height: 30px;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        accent-color: var(--ink-950);
+        background: transparent;
+        cursor: pointer;
+      }
+
+      .range-scale {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 2px;
+        color: var(--live-muted);
+        font-family: var(--font-num);
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+      }
+
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        min-height: 40px;
+        margin: 0;
+        padding: 0 13px;
+        border: 1px solid var(--line-strong);
+        border-radius: 999px;
+        background: var(--white);
+        color: var(--gray-700);
+        font-family: var(--font-sans);
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1;
+        cursor: pointer;
+        transform: none;
+        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      }
+
+      .chip::before {
+        content: "";
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: var(--gray-300);
+      }
+
+      .chip:hover { border-color: var(--ink-950); color: var(--ink-950); transform: none; }
+
+      .chip[aria-pressed="true"] {
+        background: var(--ink-950);
+        border-color: var(--ink-950);
+        color: var(--white);
+      }
+
+      .chip[aria-pressed="true"]::before { background: var(--accent); }
+
+      .quiz-foot {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+      }
+
+      .btn-build {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        height: 48px;
+        min-height: 0;
+        margin: 0;
+        padding: 0 22px;
+        border: 1px solid var(--ink-950);
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--ink-950);
+        font-family: var(--font-sans);
+        font-size: 17px;
+        font-weight: 800;
+        letter-spacing: 0.01em;
+        cursor: pointer;
+        transform: none;
+        transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+      }
+
+      .btn-build b { font-family: var(--font-num); font-size: 15px; line-height: 1; }
+
+      .btn-build:hover {
+        background: var(--ink-950);
+        color: var(--white);
+        transform: none;
+        box-shadow: 0 6px 18px rgba(212, 245, 66, 0.4);
+      }
+
+      .btn-ghost {
+        height: 46px;
+        min-height: 0;
+        margin: 0;
+        padding: 0 14px;
+        border: 1px solid var(--line-strong);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--gray-700);
+        font-family: var(--font-sans);
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        transform: none;
+      }
+
+      .btn-ghost:hover { background: var(--gray-100); color: var(--ink-950); transform: none; }
+
+      .quiz-hint {
+        flex-basis: 100%;
+        color: var(--live-muted);
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.5;
+      }
+
+      /* ————————————————— 右侧实时画像 ————————————————— */
+      .preview-panel {
+        position: sticky;
+        top: 82px;
+        min-width: 0;
+        padding: 18px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--white);
+        box-shadow: var(--shadow-float);
+      }
+
+      .preview-head {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 0 0 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      .preview-head h2 { font-size: 22px; font-weight: 900; }
+
+      .preview-head i {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--accent);
+        animation: live-blink 1.8s ease-in-out infinite;
+      }
+
+      .preview-head span:last-child {
+        margin-left: auto;
+        color: var(--live-muted);
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      @keyframes live-blink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.25; }
+      }
+
+      .cam-block {
+        position: relative;
+        height: 158px;
+        margin-top: 14px;
+        border: 1px solid var(--ink-950);
+        border-radius: 12px;
+        background: var(--ink-950);
+        overflow: hidden;
+      }
+
+      .cam-block video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transform: scaleX(-1);
+        opacity: 0;
+        transition: opacity 0.3s ease;
+      }
+
+      .cam-block.is-live video { opacity: 1; }
+
+      .cam-empty {
+        position: absolute;
+        inset: 0 0 44px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        color: rgba(255, 255, 255, 0.82);
+        text-align: center;
+        transition: opacity 0.3s ease;
+      }
+
+      .cam-block.is-live .cam-empty { opacity: 0; pointer-events: none; }
+
+      .cam-empty strong {
+        color: var(--white);
+        font-size: 19px;
+      }
+
+      .cam-empty span { font-size: 14px; font-weight: 600; }
+
+      .cam-frame {
+        position: absolute;
+        inset: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: 4px;
+        pointer-events: none;
+      }
+
+      .cam-frame::before,
+      .cam-frame::after {
+        content: "";
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        border: 2px solid var(--accent);
+      }
+
+      .cam-frame::before { top: -1px; left: -1px; border-right: none; border-bottom: none; }
+      .cam-frame::after { bottom: -1px; right: -1px; border-left: none; border-top: none; }
+
+      .cam-bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 9px;
+        background: rgba(10, 10, 10, 0.86);
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--white);
+      }
+
+      .cam-bar button {
+        min-height: 34px;
+        padding: 3px 12px;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--white);
+        font-family: var(--font-sans);
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transform: none;
+      }
+
+      .cam-bar button:hover { background: var(--accent); border-color: var(--accent); color: var(--ink-950); transform: none; }
+
+      .preview-radar {
+        display: grid;
+        place-items: center;
+        margin-top: 10px;
+        padding: 4px 0 0;
+      }
+
+      .preview-radar svg { display: block; width: 100%; max-width: 272px; height: auto; }
+
+      .dim-list { display: grid; gap: 7px; margin-top: 6px; }
+
+      .dim-row {
+        display: grid;
+        grid-template-columns: 4.5em minmax(0, 1fr) 2.3em;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .dim-row span {
+        color: var(--gray-700);
+        font-size: 14px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .dim-track {
+        height: 7px;
+        border-radius: 99px;
+        background: var(--gray-200);
+        overflow: hidden;
+      }
+
+      .dim-track i {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--ink-950);
+        transition: width 0.35s ease;
+      }
+
+      .dim-row:first-child .dim-track i,
+      .dim-row:nth-child(6) .dim-track i { background: var(--ink-950); }
+
+      .dim-row b {
+        color: var(--ink-950);
+        font-family: var(--font-num);
+        font-size: 16px;
+        font-weight: 900;
+        text-align: right;
+      }
+
+      .preview-grade {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 14px;
+        padding: 10px 13px;
+        border: 1px solid var(--line-strong);
+        border-radius: 10px;
+        background: var(--paper);
+      }
+
+      .preview-grade div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+
+      .preview-grade span {
+        color: var(--live-muted);
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+
+      .preview-grade strong {
+        font-family: var(--font-num);
+        font-size: 30px;
+        font-weight: 900;
+        letter-spacing: -0.03em;
+        line-height: 1.2;
+      }
+
+      .preview-grade em {
+        padding: 3px 10px;
+        border-radius: 6px;
+        background: var(--accent);
+        color: var(--ink-950);
+        font-style: normal;
+        font-family: var(--font-num);
+        font-size: 16px;
+        font-weight: 900;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+      }
+
+      .preview-method {
+        margin-top: 12px;
+        color: var(--live-muted);
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1.6;
+      }
+
+      .preview-cta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        height: 46px;
+        min-height: 0;
+        margin-top: 12px;
+        padding: 0 14px;
+        border: 1px solid var(--ink-950);
+        border-radius: 10px;
+        background: var(--ink-950);
+        color: var(--white);
+        font-family: var(--font-sans);
+        font-size: 16px;
+        font-weight: 800;
+        cursor: pointer;
+        transform: none;
+      }
+
+      .preview-cta:hover { background: var(--accent); color: var(--ink-950); transform: none; }
+      .preview-cta b { font-family: var(--font-num); font-size: 14px; line-height: 1; }
+
+      /* ————————————————— 档案弹窗 ————————————————— */
+      .dossier {
+        position: fixed;
+        inset: 0;
+        z-index: 90;
+        display: grid;
+        place-items: center;
+        padding: 22px;
+      }
+
+      .dossier[hidden] { display: none; }
+
+      .dossier-backdrop {
+        position: absolute;
+        inset: 0;
+        background: rgba(10, 10, 10, 0.56);
+        -webkit-backdrop-filter: blur(6px) saturate(0.9);
+        backdrop-filter: blur(6px) saturate(0.9);
+        animation: dossier-fade 0.25s ease both;
+      }
+
+      .dossier-doc {
+        position: relative;
+        width: min(1120px, 100%);
+        max-height: calc(100dvh - 44px);
+        overflow: auto;
+        padding: 16px 24px 14px;
+        border: 2px solid var(--ink-950);
+        background: #FBFAF6;
+        box-shadow: 0 44px 100px rgba(0, 0, 0, 0.55);
+        animation: dossier-pop 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+
+      .dossier-doc::-webkit-scrollbar { width: 8px; }
+      .dossier-doc::-webkit-scrollbar-thumb { background: rgba(10, 10, 10, 0.22); border-radius: 99px; }
+
+      .dossier-close {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 2;
+        width: 40px;
+        height: 40px;
+        min-height: 0;
+        padding: 0;
+        border: 1px solid var(--ink-950);
+        border-radius: 50%;
+        background: #FBFAF6;
+        color: var(--ink-950);
+        font-size: 17px;
+        line-height: 1;
+        cursor: pointer;
+        transform: none;
+      }
+
+      .dossier-close:hover { background: var(--ink-950); color: var(--white); transform: none; }
+
+      @keyframes dossier-fade {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+
+      @keyframes dossier-pop {
+        from { opacity: 0; transform: translateY(18px) scale(0.98); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+
+      .doc-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 0 38px 12px 0;
+        border-bottom: 2px solid var(--ink-950);
+      }
+
+      .doc-kicker {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--gray-700);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.22em;
+      }
+
+      .doc-head h2 {
+        font-family: var(--font-display);
+        font-size: clamp(30px, 3.5vw, 46px);
+        font-weight: 900;
+        line-height: 1.1;
+        letter-spacing: 0.02em;
+      }
+
+      .doc-sub {
+        margin-top: 4px;
+        color: var(--gray-700);
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+
+      .doc-meta {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        min-width: 285px;
+        border: 1px solid var(--ink-950);
+      }
+
+      .doc-meta div {
+        padding: 5px 8px;
+        border-right: 1px solid var(--ink-950);
+      }
+
+      .doc-meta div:last-child { border-right: none; }
+
+      .doc-meta span {
+        display: block;
+        color: var(--live-muted);
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+      }
+
+      .doc-meta strong {
+        display: block;
+        margin-top: 2px;
+        font-family: var(--font-num);
+        font-size: 14px;
+        font-weight: 900;
+        letter-spacing: 0.02em;
+        overflow-wrap: anywhere;
+      }
+
+      .doc-body { border: 1px solid var(--ink-950); border-top: none; }
+
+      .doc-top {
+        display: grid;
+        grid-template-columns: 178px minmax(0, 1fr);
+        border-bottom: 1px solid var(--ink-950);
+      }
+
+      .doc-photo {
+        position: relative;
+        margin: 0;
+        min-height: 204px;
+        border-right: 1px solid var(--ink-950);
+        background:
+          repeating-linear-gradient(45deg, #EDEBE4 0 6px, #F5F3EC 6px 12px);
+        overflow: hidden;
+      }
+
+      .doc-photo img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: grayscale(1) contrast(1.12) brightness(1.02);
+        display: none;
+      }
+
+      .doc-photo.has-img img { display: block; }
+      .doc-photo.has-img .photo-empty { display: none; }
+
+      .photo-empty {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        color: var(--live-muted);
+        padding: 12px 12px 33px;
+        text-align: center;
+      }
+
+      .photo-empty b {
+        font-size: 17px;
+        font-weight: 900;
+        color: var(--ink-950);
+      }
+
+      .photo-empty span { font-size: 13px; font-weight: 700; }
+
+      .doc-photo figcaption {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 4px;
+        padding: 5px 7px;
+        background: var(--ink-950);
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .doc-photo figcaption i { color: var(--accent); font-style: normal; }
+
+      .doc-info { display: grid; grid-template-rows: repeat(4, 1fr); }
+
+      .doc-line {
+        display: grid;
+        grid-template-columns: 74px minmax(0, 1fr) 74px minmax(0, 1fr);
+        align-items: stretch;
+        border-bottom: 1px solid rgba(10, 10, 10, 0.3);
+      }
+
+      .doc-line:last-child { border-bottom: none; }
+
+      .doc-line span {
+        display: flex;
+        align-items: center;
+        padding: 0 9px;
+        background: rgba(10, 10, 10, 0.045);
+        color: var(--gray-700);
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        border-right: 1px solid rgba(10, 10, 10, 0.14);
+      }
+
+      .doc-line strong {
+        display: flex;
+        align-items: center;
+        padding: 5px 10px;
+        font-size: 16px;
+        font-weight: 800;
+        line-height: 1.3;
+        border-right: 1px solid rgba(10, 10, 10, 0.14);
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
+      .doc-line strong:last-child { border-right: none; }
+
+      .doc-line.pair-right span:first-of-type { border-left: none; }
+
+      .doc-full {
+        display: grid;
+        grid-template-columns: 82px minmax(0, 1fr);
+        border-bottom: 1px solid var(--ink-950);
+      }
+
+      .doc-full > span {
+        display: flex;
+        align-items: center;
+        padding: 6px 9px;
+        background: rgba(10, 10, 10, 0.045);
+        border-right: 1px solid rgba(10, 10, 10, 0.3);
+        color: var(--gray-700);
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+      }
+
+      .doc-full > div {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 5px;
+        padding: 5px 10px;
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .doc-full > div em {
+        padding: 2px 7px;
+        border: 1px solid var(--ink-950);
+        border-radius: 3px;
+        font-style: normal;
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      .doc-full > div small {
+        color: var(--live-muted);
+        font-family: var(--font-num);
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+
+      .doc-radar {
+        display: grid;
+        grid-template-columns: 300px minmax(0, 1fr);
+        border-bottom: 1px solid var(--ink-950);
+      }
+
+      .doc-radar-chart {
+        display: grid;
+        place-items: center;
+        padding: 6px;
+        border-right: 1px solid var(--ink-950);
+        background:
+          linear-gradient(rgba(10, 10, 10, 0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(10, 10, 10, 0.03) 1px, transparent 1px);
+        background-size: 13px 13px;
+      }
+
+      .doc-radar-chart svg { display: block; width: 100%; max-width: 268px; height: auto; overflow: visible; }
+
+      .doc-dims {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0;
+        align-content: stretch;
+      }
+
+      .doc-dim {
+        padding: 9px 12px;
+        border-bottom: 1px solid rgba(10, 10, 10, 0.16);
+        border-right: 1px solid rgba(10, 10, 10, 0.16);
+      }
+
+      .doc-dim:nth-child(2n) { border-right: none; }
+      .doc-dim:nth-last-child(-n + 2) { border-bottom: none; }
+
+      .doc-dim-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 6px;
+      }
+
+      .doc-dim-head span {
+        color: var(--gray-700);
+        font-size: 14px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+      }
+
+      .doc-dim-head b {
+        font-family: var(--font-num);
+        font-size: 21px;
+        font-weight: 900;
+        letter-spacing: -0.03em;
+      }
+
+      .doc-dim p {
+        margin-top: 2px;
+        color: var(--live-muted);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.4;
+      }
+
+      .doc-dim-track {
+        position: relative;
+        height: 5px;
+        margin: 5px 0 3px;
+        background: var(--gray-200);
+        overflow: hidden;
+      }
+
+      .doc-dim-track i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        display: block;
+        background: var(--ink-950);
+      }
+
+      .doc-dim-track i::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.4) 0 1px, transparent 1px 4px);
+      }
+
+      .doc-note {
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+        border-bottom: 1px solid var(--ink-950);
+      }
+
+      .doc-note > div { padding: 9px 12px; }
+      .doc-note > div:first-child { border-right: 1px solid rgba(10, 10, 10, 0.3); }
+
+      .doc-note h3 {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 6px;
+        font-size: 15px;
+        font-weight: 900;
+        letter-spacing: 0.12em;
+        color: var(--ink-950);
+      }
+
+      .doc-note h3::before {
+        content: "";
+        width: 5px;
+        height: 5px;
+        background: var(--accent);
+        border: 1px solid var(--ink-950);
+      }
+
+      .doc-note p {
+        color: var(--gray-700);
+        font-family: var(--live-serif);
+        font-size: 15px;
+        line-height: 1.62;
+      }
+
+      .doc-note p b { color: var(--ink-950); font-weight: 700; }
+
+      .doc-methods {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 5px;
+      }
+
+      .doc-methods li {
+        display: grid;
+        grid-template-columns: 16px minmax(0, 1fr);
+        gap: 6px;
+        color: var(--gray-700);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.5;
+      }
+
+      .doc-methods li b {
+        display: block;
+        color: var(--ink-950);
+        font-size: 14px;
+        font-weight: 900;
+        letter-spacing: 0.02em;
+      }
+
+      .doc-methods li i {
+        color: var(--live-muted);
+        font-family: var(--font-num);
+        font-size: 12px;
+        font-style: normal;
+        font-weight: 900;
+      }
+
+      .doc-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-top: 8px;
+      }
+
+      .doc-foot-left {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        color: var(--live-muted);
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+      }
+
+      .doc-foot-left b { color: var(--ink-950); }
+
+      .doc-grade {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 10px;
+        border: 2px solid var(--ink-950);
+        background: var(--accent);
+        transform: rotate(-2.5deg);
+      }
+
+      .doc-grade span {
+        font-size: 13px;
+        font-weight: 900;
+        letter-spacing: 0.1em;
+        color: var(--ink-950);
+      }
+
+      .doc-grade b {
+        font-family: var(--font-num);
+        font-size: 19px;
+        font-weight: 900;
+        letter-spacing: -0.02em;
+        color: var(--ink-950);
+      }
+
+      .doc-actions { display: flex; align-items: center; gap: 8px; }
+
+      .doc-actions button {
+        height: 42px;
+        min-height: 0;
+        margin: 0;
+        padding: 0 13px;
+        border: 1px solid var(--ink-950);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--ink-950);
+        font-family: var(--font-sans);
+        font-size: 15px;
+        font-weight: 800;
+        cursor: pointer;
+        transform: none;
+      }
+
+      .doc-actions button.primary { background: var(--ink-950); color: var(--white); }
+      .doc-actions button:hover { background: var(--accent); color: var(--ink-950); transform: none; }
+
+      body.modal-open { overflow: hidden; }
+
+      /* ————————————————— 响应式 ————————————————— */
+      @media screen and (max-height: 980px) {
+        .preview-panel { position: static; }
+      }
+
+      @media screen and (max-width: 980px) {
+        .live-layout { grid-template-columns: minmax(0, 1fr); }
+        .preview-panel {
+          position: static;
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          gap: 0 16px;
+          align-items: start;
+        }
+        .preview-head, .preview-grade, .preview-method, .preview-cta { grid-column: 1 / -1; }
+        .cam-block { grid-column: 1; }
+        .preview-radar { grid-column: 2; grid-row: 3 / span 2; margin-top: 10px; }
+        .dim-list { grid-column: 1; }
+        .doc-radar { grid-template-columns: 260px minmax(0, 1fr); }
+      }
+
+      @media screen and (max-width: 780px) {
+        .live-main { padding: 20px 14px 24px; }
+        .live-top { padding: 0 14px; gap: 12px; }
+        .live-crumb, .live-clock { display: none; }
+        .live-head h1 { font-size: clamp(30px, 7vw, 40px); }
+        .live-lead { font-size: 16px; }
+        .quiz-panel { padding: 14px; }
+        .q { grid-template-columns: 28px minmax(0, 1fr); gap: 8px; }
+        .q-no { font-size: 20px; }
+        .preview-panel { grid-template-columns: minmax(0, 1fr); }
+        .preview-radar, .dim-list { grid-column: 1; grid-row: auto; }
+        .btn-build { flex-basis: 100%; }
+        .dossier { padding: 8px; }
+        .dossier-doc { max-height: calc(100dvh - 16px); padding: 16px 14px 14px; }
+        .doc-head { flex-direction: column; gap: 10px; }
+        .doc-meta { width: 100%; min-width: 0; }
+        .doc-top { grid-template-columns: 132px minmax(0, 1fr); }
+        .doc-photo { min-height: 176px; }
+        .doc-line { grid-template-columns: 62px minmax(0, 1fr); }
+        .doc-line strong { border-right: none; border-top: 1px solid rgba(10, 10, 10, 0.1); }
+        .doc-line span:nth-of-type(2) { border-top: 1px solid rgba(10, 10, 10, 0.3); }
+        .doc-radar { grid-template-columns: minmax(0, 1fr); }
+        .doc-radar-chart { border-right: none; border-bottom: 1px solid var(--ink-950); }
+        .doc-note { grid-template-columns: minmax(0, 1fr); }
+        .doc-note > div:first-child { border-right: none; border-bottom: 1px solid rgba(10, 10, 10, 0.3); }
+        .doc-foot { flex-direction: column; align-items: flex-start; gap: 10px; }
+      }
+
+      @media screen and (max-width: 480px) {
+        .live-top-actions { gap: 8px; }
+        .live-top .brand small { display: none; }
+        .live-tag { padding: 5px 8px; }
+        .doc-head { padding-right: 38px; }
+        .doc-meta div { padding: 4px; }
+        .doc-meta strong { font-size: 13px; }
+        .doc-top { grid-template-columns: minmax(0, 1fr); }
+        .doc-photo { order: 1; border-right: none; border-top: 1px solid var(--ink-950); min-height: 138px; }
+        .doc-photo img { object-fit: contain; }
+        .doc-line { grid-template-columns: 50px minmax(0, 1fr) 50px minmax(0, 1fr); }
+        .doc-line strong { border-top: none; }
+        .doc-line span:nth-of-type(2) { border-top: none; border-left: 1px solid var(--line); }
+      }
+
+      @media screen and (max-width: 360px) {
+        .field-row.two { grid-template-columns: minmax(0, 1fr); }
+        .live-top { gap: 8px; }
+        .live-top .brand { gap: 8px; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .preview-head i, .dossier-backdrop, .dossier-doc { animation: none; }
+        .quiz-progress span, .dim-track i { transition: none; }
+      }
+
+      /* ————————————————— 打印 ————————————————— */
+      @media print {
+        @page { size: A4 portrait; margin: 10mm; }
+
+        body > *:not(.dossier) { display: none !important; }
+
+        body.live-body {
+          min-height: 0;
+          overflow: visible;
+          background: #ffffff !important;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+
+        .dossier {
+          position: static !important;
+          display: block !important;
+          padding: 0 !important;
+        }
+
+        .dossier-backdrop, .dossier-close, .doc-actions { display: none !important; }
+
+        .dossier-doc {
+          width: 100% !important;
+          max-height: none !important;
+          overflow: visible !important;
+          padding: 12px 16px;
+          border-width: 1.5px !important;
+          box-shadow: none !important;
+          animation: none !important;
+          background: #ffffff !important;
+        }
+
+        .doc-head { padding-right: 0; gap: 12px; }
+        .doc-head h2 { font-size: 32px; }
+        .doc-meta { min-width: 245px; }
+        .doc-top { grid-template-columns: 150px minmax(0, 1fr); }
+        .doc-photo { min-height: 156px; }
+        .doc-photo img { filter: grayscale(1) contrast(1.15); }
+        .doc-radar { grid-template-columns: 218px minmax(0, 1fr); }
+        .doc-radar-chart svg { max-width: 202px; }
+        .doc-dim { padding: 5px 8px; }
+        .doc-note > div { padding: 7px 9px; }
+        .doc-note p, .doc-methods li { font-size: 12px; }
+      }
+    </style>
+  </head>
+  <body class="live-body">
+    <header class="live-top">
+      <a class="brand" href="/">
+        <span class="brand-mark">D<i></i>S</span>
+        <span><strong>DataShine</strong><small>DATA INTELLIGENCE STUDIO</small></span>
+      </a>
+      <nav class="live-crumb" aria-label="面包屑">
+        <a href="/">工作台</a>
+        <span>/</span>
+        <b>个人数据档案</b>
+      </nav>
+      <div class="live-top-actions">
+        <span class="live-clock" id="liveClock">--:--:--</span>
+        <span class="live-tag"><i></i>本机处理</span>
+        <button class="live-icon-btn" id="btnFull" type="button" title="全屏" aria-label="全屏">⛶</button>
+      </div>
+    </header>
+
+    <main class="live-main">
+      <section class="live-head">
+        <h1>生成你的个人数据档案</h1>
+        <p class="live-lead">回答 6 道题，实时查看六维画像，还能打印或存为 PDF。照片可选，答题和影像均在本机处理。</p>
+      </section>
+
+      <div class="live-layout">
+        <section class="quiz-panel" id="quizPanel" aria-label="答题区">
+          <div class="quiz-head">
+            <h2>填写问卷</h2>
+            <span id="quizCount" role="status">已答 0 / 6</span>
+          </div>
+          <div class="quiz-progress" aria-hidden="true"><span id="quizFill"></span></div>
+
+          <form class="quiz-form" id="quizForm" novalidate>
+            <div class="q">
+              <span class="q-no">01</span>
+              <div class="q-body">
+                <div class="q-title">怎么称呼你</div>
+                <div class="field-row two">
+                  <label class="field">
+                    <span>姓名或昵称（必填）</span>
+                    <input id="fName" type="text" maxlength="12" autocomplete="off" placeholder="例如 小林" aria-required="true">
+                  </label>
+                  <label class="field">
+                    <span>常驻城市</span>
+                    <select id="fCity" aria-label="城市"></select>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="q">
+              <span class="q-no">02</span>
+              <div class="q-body">
+                <div class="q-title">你的身份与年龄</div>
+                <div class="field-row two">
+                  <label class="field">
+                    <span>身份</span>
+                    <select id="fRole" aria-label="身份"></select>
+                  </label>
+                  <label class="field">
+                    <span>年龄</span>
+                    <input id="fAge" type="number" min="14" max="70" step="1" value="27" inputmode="numeric" aria-label="年龄">
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="q">
+              <span class="q-no">03</span>
+              <div class="q-body">
+                <div class="q-title">每天在线多久
+                  <em><span id="hoursOut">6.0</span> 小时</em>
+                </div>
+                <div class="range-wrap">
+                  <input id="fHours" type="range" min="1" max="14" step="0.5" value="6" aria-label="每日在线时长">
+                </div>
+                <div class="range-scale"><span>1 小时</span><span>14 小时</span></div>
+              </div>
+            </div>
+
+            <div class="q">
+              <span class="q-no">04</span>
+              <div class="q-body">
+                <div class="q-title">你的作息</div>
+                <div class="field-row two">
+                  <label class="field">
+                    <span>起床时间</span>
+                    <select id="fWake" aria-label="起床时间"></select>
+                  </label>
+                  <label class="field">
+                    <span>入睡时间</span>
+                    <select id="fSleep" aria-label="入睡时间"></select>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="q">
+              <span class="q-no">05</span>
+              <div class="q-body">
+                <div class="q-title">常用哪些平台
+                  <em>已选 <span id="platCount">0</span> / 3</em>
+                </div>
+                <div class="chips" id="platChips" role="group" aria-label="常用平台"></div>
+              </div>
+            </div>
+
+            <div class="q">
+              <span class="q-no">06</span>
+              <div class="q-body">
+                <div class="q-title">平时关注什么
+                  <em>已选 <span id="intCount">0</span> / 4</em>
+                </div>
+                <div class="chips" id="intChips" role="group" aria-label="关注领域"></div>
+              </div>
+            </div>
+          </form>
+
+          <div class="quiz-foot">
+            <button class="btn-build" id="btnBuild" type="button">生成我的数据档案 <b>→</b></button>
+            <button class="btn-ghost" id="btnRandom" type="button">随机示例</button>
+            <button class="btn-ghost" id="btnReset" type="button">重置</button>
+            <p class="quiz-hint">开始答题时会请求相机权限。跳过拍照也能生成档案。</p>
+          </div>
+        </section>
+
+        <aside class="preview-panel" aria-label="实时画像">
+          <div class="preview-head"><i aria-hidden="true"></i><h2>实时画像</h2><span>随答更新</span></div>
+
+          <div class="preview-grade">
+            <div><span>综合分</span><strong id="previewScore">--</strong><span>/ 100</span></div>
+            <em id="previewGrade">-- 级</em>
+          </div>
+
+          <div class="cam-block" id="camBlock">
+            <video id="camVideo" autoplay muted playsinline></video>
+            <div class="cam-empty" id="camEmpty">
+              <strong>档案照片</strong>
+              <span>可选，仅在本机处理</span>
+            </div>
+            <div class="cam-frame"></div>
+            <div class="cam-bar">
+              <span id="camState" role="status">摄像头未开启</span>
+              <button id="btnCam" type="button">开启摄像头</button>
+            </div>
+          </div>
+
+          <div class="preview-radar" id="previewRadar" aria-label="六维雷达图"></div>
+          <div class="dim-list" id="dimList"></div>
+
+          <p class="preview-method">以 420 份本地样例为参照，六个维度等权计分。</p>
+
+          <button class="preview-cta" id="btnBuildMini" type="button">查看完整档案 <b>↗</b></button>
+        </aside>
+      </div>
+    </main>
+
+    <div class="dossier" id="dossier" role="dialog" aria-modal="true" aria-label="个人数据档案" hidden>
+      <div class="dossier-backdrop" id="dossierBackdrop"></div>
+      <article class="dossier-doc" id="dossierDoc">
+        <button class="dossier-close" id="dossierClose" type="button" aria-label="关闭档案">✕</button>
+
+        <header class="doc-head">
+          <div class="doc-title">
+            <span class="doc-kicker">DATASHINE · PERSONAL DATA DOSSIER</span>
+            <h2>个人数据档案</h2>
+            <p class="doc-sub">根据问卷生成的六维画像，照片仅在本机处理。</p>
+          </div>
+          <div class="doc-meta">
+            <div><span>档案号 FILE</span><strong id="dFile">DS-0000</strong></div>
+            <div><span>目录号 CATALOG</span><strong>06 · SIX-DIM</strong></div>
+            <div><span>编号 SERIAL</span><strong id="dSerial">NO. 0000</strong></div>
+          </div>
+        </header>
+
+        <div class="doc-body">
+          <div class="doc-top">
+            <figure class="doc-photo" id="dPhotoWrap">
+              <img id="dPhoto" alt="本机摄像头采集的档案照片">
+              <div class="photo-empty" id="dPhotoEmpty">
+                <b>暂无照片</b>
+                <span>可通过「重拍」补充</span>
+              </div>
+              <figcaption><span>档案照片</span><i>本机影像</i></figcaption>
+            </figure>
+            <div class="doc-info">
+              <div class="doc-line">
+                <span>姓名</span><strong id="dName">—</strong>
+                <span>城市</span><strong id="dCity">—</strong>
+              </div>
+              <div class="doc-line">
+                <span>身份</span><strong id="dRole">—</strong>
+                <span>年龄</span><strong id="dAge">—</strong>
+              </div>
+              <div class="doc-line">
+                <span>在线</span><strong id="dHours">—</strong>
+                <span>峰值</span><strong id="dPeak">—</strong>
+              </div>
+              <div class="doc-line">
+                <span>起床</span><strong id="dWake">—</strong>
+                <span>入睡</span><strong id="dSleep">—</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="doc-full">
+            <span>常用平台</span>
+            <div id="dPlatforms"></div>
+          </div>
+          <div class="doc-full">
+            <span>关注领域</span>
+            <div id="dInterests"></div>
+          </div>
+          <div class="doc-full">
+            <span>数据摘要</span>
+            <div id="dSummary"></div>
+          </div>
+
+          <div class="doc-radar">
+            <div class="doc-radar-chart" id="dRadar" aria-label="六维雷达图"></div>
+            <div class="doc-dims" id="dDims"></div>
+          </div>
+
+          <div class="doc-note">
+            <div>
+              <h3>编辑备注 / NOTE</h3>
+              <p id="dNote"></p>
+            </div>
+            <div>
+              <h3>分析方法 / METHODS</h3>
+              <ol class="doc-methods" id="dMethods"></ol>
+            </div>
+          </div>
+        </div>
+
+        <footer class="doc-foot">
+          <div class="doc-foot-left">
+            <span>本卷内共 <b>01</b> 张</span>
+            <span id="dFootMeta">采集于 —</span>
+          </div>
+          <div class="doc-grade">
+            <span>数据浓度评级</span>
+            <b id="dGrade">— 级</b>
+          </div>
+          <div class="doc-actions">
+            <button id="dRetake" type="button">重拍</button>
+            <button id="dPrint" class="primary" type="button">打印 / 存为 PDF</button>
+          </div>
+        </footer>
+      </article>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        var SAMPLE_TOTAL = 420;
+
+        function mulberry32(seed) {
+          var a = seed;
+          return function () {
+            a |= 0;
+            a = (a + 0x6D2B79F5) | 0;
+            var t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+        }
+
+        var pad2 = function (n) { return String(n).padStart(2, '0'); };
+        var esc = function (value) {
+          return String(value).replace(/[&<>"']/g, function (ch) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+          });
+        };
+        var clamp = function (value, min, max) { return Math.min(max, Math.max(min, value)); };
+
+        /* —— 420 份本地样例：只用于百分位对标 —— */
+        var sampleRng = mulberry32(20261124);
+        function sampleRandn() {
+          var u = 1 - sampleRng();
+          var v = sampleRng();
+          return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+        }
+
+        var SAMPLE = [];
+        for (var si = 0; si < SAMPLE_TOTAL; si++) {
+          SAMPLE.push({
+            hours: clamp(6.2 + sampleRandn() * 2.5, 1, 14),
+            bed: clamp(23.4 + sampleRandn() * 1.2, 21, 26)
+          });
+        }
+
+        /* —— 选项 —— */
+        var CITIES = ['上海', '北京', '杭州', '深圳', '广州', '成都', '重庆', '武汉', '南京', '西安', '苏州', '长沙', '其他'];
+        var ROLES = ['产品与设计', '研发与工程', '内容与市场', '研究与教育', '学生', '自由职业', '其他'];
+        var PLATFORMS = [['微信', 30], ['小红书', 20], ['抖音', 18], ['微博', 12], ['B站', 12], ['知乎', 8], ['播客', 4], ['游戏', 6]];
+        var INTERESTS = ['AI 与科技', '设计与美学', '商业与职场', '生活方式', '影视与音乐', '运动健康', '旅行', '阅读'];
+        var NAME_POOL = ['林晓', '周末', '陈可', '周野', '许知', '沈一', '陆遥'];
+
+        var PLATFORM_WEIGHTS = Object.create(null);
+        PLATFORMS.forEach(function (item) { PLATFORM_WEIGHTS[item[0]] = item[1]; });
+
+        var PERSONA_BY_PLATFORM = {
+          '微信': '社交通勤者', '微博': '社交通勤者',
+          '小红书': '审美策展人',
+          '抖音': '内容游牧者', 'B站': '内容游牧者',
+          '知乎': '深度探索者', '播客': '深度探索者',
+          '游戏': '沉浸玩家'
+        };
+
+        var DIM_DEFS = [
+          { name: '在线强度', desc: '每日在线时长在 420 份本地样例中的百分位。' },
+          { name: '夜间活跃', desc: '入睡时刻越晚，夜间时段的活跃分越高。' },
+          { name: '平台广度', desc: '常用平台数量线性映射到 0–100。' },
+          { name: '兴趣广度', desc: '关注领域数量线性映射到 0–100。' },
+          { name: '作息规律', desc: '起床与入睡偏离样本中位越少，得分越高。' },
+          { name: '信息密度', desc: '在线时长占全天清醒时长的比例。' }
+        ];
+
+        var DEFAULT_STATE = {
+          name: '', city: '上海', role: '产品与设计', age: 27, hours: 6,
+          wake: 7, bed: 23.5,
+          platforms: ['微信', '小红书'],
+          interests: ['AI 与科技', '设计与美学']
+        };
+
+        var state = {
+          name: '', city: '上海', role: '产品与设计', age: 27, hours: 6,
+          wake: 7, bed: 23.5,
+          platforms: DEFAULT_STATE.platforms.slice(),
+          interests: DEFAULT_STATE.interests.slice()
+        };
+
+        var touched = Object.create(null);
+        var photoData = '';
+        var camStream = null;
+        var lastFocus = null;
+
+        /* —— DOM —— */
+        var $ = function (id) { return document.getElementById(id); };
+        var quizPanel = $('quizPanel');
+        var quizForm = $('quizForm');
+        var fName = $('fName');
+        var fCity = $('fCity');
+        var fRole = $('fRole');
+        var fAge = $('fAge');
+        var fHours = $('fHours');
+        var hoursOut = $('hoursOut');
+        var fWake = $('fWake');
+        var fSleep = $('fSleep');
+        var platChips = $('platChips');
+        var intChips = $('intChips');
+        var platCount = $('platCount');
+        var intCount = $('intCount');
+        var quizCount = $('quizCount');
+        var quizFill = $('quizFill');
+        var previewRadar = $('previewRadar');
+        var dimList = $('dimList');
+        var previewScore = $('previewScore');
+        var previewGrade = $('previewGrade');
+        var camBlock = $('camBlock');
+        var camVideo = $('camVideo');
+        var camState = $('camState');
+        var btnCam = $('btnCam');
+        var liveClock = $('liveClock');
+        var dossier = $('dossier');
+        var dossierDoc = $('dossierDoc');
+        var dossierClose = $('dossierClose');
+        var dossierBackdrop = $('dossierBackdrop');
+        var dPhotoWrap = $('dPhotoWrap');
+        var dPhoto = $('dPhoto');
+        var dName = $('dName');
+        var dCity = $('dCity');
+        var dRole = $('dRole');
+        var dAge = $('dAge');
+        var dHours = $('dHours');
+        var dPeak = $('dPeak');
+        var dWake = $('dWake');
+        var dSleep = $('dSleep');
+        var dPlatforms = $('dPlatforms');
+        var dInterests = $('dInterests');
+        var dSummary = $('dSummary');
+        var dRadar = $('dRadar');
+        var dDims = $('dDims');
+        var dNote = $('dNote');
+        var dMethods = $('dMethods');
+        var dFile = $('dFile');
+        var dSerial = $('dSerial');
+        var dGrade = $('dGrade');
+        var dFootMeta = $('dFootMeta');
+        var dRetake = $('dRetake');
+        var dPrint = $('dPrint');
+
+        var captureCanvas = document.createElement('canvas');
+        captureCanvas.width = 480;
+        captureCanvas.height = 640;
+        var captureCtx = captureCanvas.getContext('2d');
+
+        /* —— 工具 —— */
+        function timeLabel(hour) {
+          var h = ((hour % 24) + 24) % 24;
+          var whole = Math.floor(h);
+          var half = h - whole >= 0.5;
+          return pad2(whole) + (half ? ':30' : ':00');
+        }
+
+        function bedLabel(hour) {
+          return hour >= 24 ? '次日 ' + timeLabel(hour) : timeLabel(hour);
+        }
+
+        function hashString(text) {
+          var hash = 2166136261;
+          for (var i = 0; i < text.length; i++) {
+            hash ^= text.charCodeAt(i);
+            hash = Math.imul(hash, 16777619);
+          }
+          return hash >>> 0;
+        }
+
+        function code4() {
+          var seed = (state.name.trim() || 'anonymous') + '|' + state.city + '|' + state.age + '|' + state.role;
+          var n = hashString(seed) % 1679616;
+          return n.toString(36).toUpperCase().padStart(4, '0');
+        }
+
+        function serial() {
+          return 'NO. ' + code4();
+        }
+
+        function platformShares() {
+          var selected = state.platforms.slice().sort(function (a, b) {
+            return PLATFORM_WEIGHTS[b] - PLATFORM_WEIGHTS[a];
+          });
+          var total = selected.reduce(function (acc, label) { return acc + PLATFORM_WEIGHTS[label]; }, 0);
+          if (!total) return [];
+          return selected.map(function (label) {
+            return { label: label, pct: PLATFORM_WEIGHTS[label] / total * 100 };
+          });
+        }
+
+        function hoursPercentile() {
+          var less = 0;
+          var equal = 0;
+          SAMPLE.forEach(function (item) {
+            if (item.hours < state.hours) less++;
+            else if (Math.abs(item.hours - state.hours) < 0.001) equal++;
+          });
+          return Math.round((less + equal * 0.5) / SAMPLE.length * 100);
+        }
+
+        function awakeHours() {
+          var diff = state.bed - state.wake;
+          if (diff <= 0) diff += 24;
+          return clamp(diff, 6, 22);
+        }
+
+        function scores() {
+          var online = hoursPercentile();
+          var night = clamp((state.bed - 21) / 5 * 100, 0, 100);
+          var reach = clamp(state.platforms.length / 3 * 100, 0, 100);
+          var breadth = clamp(state.interests.length / 4 * 100, 0, 100);
+          var rhythm = clamp(100 - Math.abs(state.bed - 23.5) * 16 - Math.abs(state.wake - 7) * 10, 10, 100);
+          var density = clamp(state.hours / awakeHours() * 100 / 60 * 100, 0, 100);
+          return [online, night, reach, breadth, rhythm, density];
+        }
+
+        function stats() {
+          var values = scores();
+          var avg = values.reduce(function (a, b) { return a + b; }, 0) / values.length;
+          var variance = values.reduce(function (acc, v) { return acc + Math.pow(v - avg, 2); }, 0) / values.length;
+          var sd = Math.sqrt(variance);
+          var grade = avg >= 80 ? 'A' : avg >= 66 ? 'B' : avg >= 52 ? 'C' : 'D';
+          var maxIndex = 0;
+          var minIndex = 0;
+          values.forEach(function (v, i) {
+            if (v > values[maxIndex]) maxIndex = i;
+            if (v < values[minIndex]) minIndex = i;
+          });
+          return {
+            values: values,
+            avg: avg,
+            sd: sd,
+            grade: grade,
+            maxIndex: maxIndex,
+            minIndex: minIndex
+          };
+        }
+
+        function persona() {
+          var bedPart = state.bed >= 24.5 ? '夜航型' : state.bed <= 22.5 ? '晨间型' : '标准作息型';
+          var shares = platformShares();
+          var top = shares.length ? shares[0].label : '';
+          return bedPart + ' · ' + (PERSONA_BY_PLATFORM[top] || '信息漫游者');
+        }
+
+        function peakLabel() {
+          return timeLabel(state.bed - 1.5);
+        }
+
+        function hhi() {
+          var shares = platformShares();
+          if (!shares.length) return 0;
+          return shares.reduce(function (acc, s) { return acc + Math.pow(s.pct / 100, 2); }, 0);
+        }
+
+        /* —— 雷达图 —— */
+        function radarSVG(values, size, withLabels) {
+          var pad = withLabels ? 52 : 18;
+          var cx = size / 2;
+          var cy = size / 2;
+          var r = size / 2 - pad;
+          var n = DIM_DEFS.length;
+          var at = function (i, ratio) {
+            var angle = -Math.PI / 2 + i * 2 * Math.PI / n;
+            return [cx + Math.cos(angle) * r * ratio, cy + Math.sin(angle) * r * ratio];
+          };
+          var out = ['<svg viewBox="0 0 ' + size + ' ' + size + '" role="img" aria-label="六维雷达图">'];
+
+          for (var ring = 1; ring <= 4; ring++) {
+            var ringPts = DIM_DEFS.map(function (_, i) {
+              var p = at(i, ring / 4);
+              return p[0].toFixed(1) + ',' + p[1].toFixed(1);
+            }).join(' ');
+            out.push('<polygon points="' + ringPts + '" fill="none" stroke="rgba(10,10,10,' + (ring === 4 ? 0.45 : 0.12) + ')" stroke-width="' + (ring === 4 ? 1 : 0.6) + '"/>');
+          }
+
+          DIM_DEFS.forEach(function (_, i) {
+            var p = at(i, 1);
+            out.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke="rgba(10,10,10,0.16)" stroke-width="0.6"/>');
+          });
+
+          var shape = values.map(function (v, i) {
+            var p = at(i, clamp(v, 0, 100) / 100);
+            return p[0].toFixed(1) + ',' + p[1].toFixed(1);
+          }).join(' ');
+          out.push('<polygon points="' + shape + '" fill="rgba(212,245,66,0.48)" stroke="#0A0A0A" stroke-width="1.6" stroke-linejoin="round"/>');
+
+          values.forEach(function (v, i) {
+            var p = at(i, clamp(v, 0, 100) / 100);
+            out.push('<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.2" fill="#0A0A0A"/>');
+          });
+
+          if (withLabels) {
+            DIM_DEFS.forEach(function (dim, i) {
+              var p = at(i, 1.13);
+              var anchor = Math.abs(p[0] - cx) < 1.5 ? 'middle' : p[0] > cx ? 'start' : 'end';
+              out.push('<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 4).toFixed(1) + '" text-anchor="' + anchor + '" font-family="Noto Sans SC, sans-serif" font-size="12" font-weight="800" fill="#2C2C2C">' + dim.name + '</text>');
+            });
+          }
+
+          out.push('</svg>');
+          return out.join('');
+        }
+
+        /* —— 渲染 —— */
+        function render() {
+          var s = stats();
+          previewRadar.innerHTML = radarSVG(s.values, 250, true);
+          dimList.innerHTML = DIM_DEFS.map(function (dim, i) {
+            return '<div class="dim-row"><span>' + dim.name + '</span>' +
+              '<div class="dim-track"><i style="width:' + Math.round(s.values[i]) + '%"></i></div>' +
+              '<b>' + Math.round(s.values[i]) + '</b></div>';
+          }).join('');
+          previewScore.textContent = Math.round(s.avg);
+          previewGrade.textContent = s.grade + ' 级';
+          updateProgress();
+        }
+
+        function updateProgress() {
+          var answered = Object.keys(touched).length;
+          var label = '已答 ' + answered + ' / 6';
+          if (quizCount.textContent !== label) quizCount.textContent = label;
+          quizFill.style.width = answered / 6 * 100 + '%';
+        }
+
+        function touch(index) {
+          touched[index] = true;
+        }
+
+        /* —— 控件初始化 —— */
+        function fillSelect(select, options, formatter) {
+          select.innerHTML = options.map(function (value) {
+            return '<option value="' + value + '">' + esc(formatter ? formatter(value) : String(value)) + '</option>';
+          }).join('');
+        }
+
+        function buildChips(container, options, max, key) {
+          container.innerHTML = options.map(function (label) {
+            return '<button class="chip" type="button" aria-pressed="false" data-label="' + esc(label) + '">' + esc(label) + '</button>';
+          }).join('');
+
+          container.addEventListener('click', function (event) {
+            var btn = event.target.closest('.chip');
+            if (!btn) return;
+            var label = btn.getAttribute('data-label');
+            var list = state[key];
+            var at = list.indexOf(label);
+            if (at >= 0) {
+              list.splice(at, 1);
+            } else {
+              if (list.length >= max) {
+                btn.animate(
+                  [{ transform: 'translateX(0)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(3px)' }, { transform: 'translateX(0)' }],
+                  { duration: 180 }
+                );
+                return;
+              }
+              list.push(label);
+            }
+            touch(key === 'platforms' ? 5 : 6);
+            syncChips();
+            render();
+          });
+        }
+
+        function syncChips() {
+          platChips.querySelectorAll('.chip').forEach(function (btn) {
+            btn.setAttribute('aria-pressed', state.platforms.indexOf(btn.getAttribute('data-label')) >= 0 ? 'true' : 'false');
+          });
+          intChips.querySelectorAll('.chip').forEach(function (btn) {
+            btn.setAttribute('aria-pressed', state.interests.indexOf(btn.getAttribute('data-label')) >= 0 ? 'true' : 'false');
+          });
+          platCount.textContent = state.platforms.length;
+          intCount.textContent = state.interests.length;
+        }
+
+        function syncControls() {
+          fName.value = state.name;
+          fCity.value = state.city;
+          fRole.value = state.role;
+          fAge.value = state.age;
+          fHours.value = state.hours;
+          hoursOut.textContent = Number(state.hours).toFixed(1);
+          fWake.value = state.wake;
+          fSleep.value = state.bed;
+          syncChips();
+          render();
+        }
+
+        fillSelect(fCity, CITIES);
+        fillSelect(fRole, ROLES);
+        var wakeOptions = [];
+        var sleepOptions = [];
+        for (var wi = 5; wi <= 12; wi += 0.5) wakeOptions.push(wi);
+        for (var sk = 21; sk <= 26; sk += 0.5) sleepOptions.push(sk);
+        fillSelect(fWake, wakeOptions, timeLabel);
+        fillSelect(fSleep, sleepOptions, bedLabel);
+        buildChips(platChips, PLATFORMS.map(function (item) { return item[0]; }), 3, 'platforms');
+        buildChips(intChips, INTERESTS, 4, 'interests');
+
+        /* —— 表单事件 —— */
+        fName.addEventListener('input', function () {
+          state.name = fName.value.trim();
+          if (state.name) touch(1);
+          render();
+        });
+
+        fName.addEventListener('keydown', function (event) {
+          if (event.isComposing) return;
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            buildDossier();
+          }
+        });
+
+        fCity.addEventListener('change', function () {
+          state.city = fCity.value;
+          touch(1);
+          render();
+        });
+
+        fRole.addEventListener('change', function () {
+          state.role = fRole.value;
+          touch(2);
+          render();
+        });
+
+        fAge.addEventListener('input', function () {
+          var age = parseInt(fAge.value, 10);
+          state.age = isFinite(age) ? clamp(age, 14, 70) : 27;
+          touch(2);
+          render();
+        });
+
+        fHours.addEventListener('input', function () {
+          state.hours = parseFloat(fHours.value);
+          hoursOut.textContent = state.hours.toFixed(1);
+          touch(3);
+          render();
+        });
+
+        fWake.addEventListener('change', function () {
+          state.wake = parseFloat(fWake.value);
+          touch(4);
+          render();
+        });
+
+        fSleep.addEventListener('change', function () {
+          state.bed = parseFloat(fSleep.value);
+          touch(4);
+          render();
+        });
+
+        /* —— 摄像头 —— */
+        function setCamState(text, live) {
+          camState.textContent = text;
+          camBlock.classList.toggle('is-live', !!live);
+        }
+
+        function startCamera() {
+          if (camStream) return Promise.resolve(true);
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            setCamState('浏览器不支持');
+            btnCam.textContent = '不可用';
+            return Promise.resolve(false);
+          }
+          setCamState('等待授权…', false);
+          btnCam.textContent = '授权中…';
+          return navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } },
+            audio: false
+          }).then(function (stream) {
+            camStream = stream;
+            camVideo.srcObject = stream;
+            return camVideo.play().catch(function () {});
+          }).then(function () {
+            setCamState('摄像头已开启', true);
+            btnCam.textContent = '已开启';
+            return true;
+          }).catch(function () {
+            setCamState('相机未授权或不可用');
+            btnCam.textContent = '重新授权';
+            return false;
+          });
+        }
+
+        function capturePhoto() {
+          if (!camStream || !camVideo.videoWidth) return false;
+          var cw = captureCanvas.width;
+          var ch = captureCanvas.height;
+          var vw = camVideo.videoWidth;
+          var vh = camVideo.videoHeight;
+          var sw = vw;
+          var sh = vw * ch / cw;
+          if (sh > vh) {
+            sh = vh;
+            sw = vh * cw / ch;
+          }
+          var sx = (vw - sw) / 2;
+          var sy = (vh - sh) / 2;
+          captureCtx.save();
+          captureCtx.translate(cw, 0);
+          captureCtx.scale(-1, 1);
+          captureCtx.drawImage(camVideo, sx, sy, sw, sh, 0, 0, cw, ch);
+          captureCtx.restore();
+          photoData = captureCanvas.toDataURL('image/jpeg', 0.86);
+          return true;
+        }
+
+        function paintPhoto() {
+          if (photoData) {
+            dPhoto.src = photoData;
+            dPhotoWrap.classList.add('has-img');
+          } else {
+            dPhoto.removeAttribute('src');
+            dPhotoWrap.classList.remove('has-img');
+          }
+        }
+
+        function captureWhenReady(attempts) {
+          if (photoData || !camStream) return;
+          if (capturePhoto()) {
+            paintPhoto();
+            return;
+          }
+          if (attempts > 0) {
+            setTimeout(function () { captureWhenReady(attempts - 1); }, 180);
+          }
+        }
+
+        btnCam.addEventListener('click', function () {
+          if (camStream) {
+            setCamState('摄像头已开启', true);
+            return;
+          }
+          startCamera();
+        });
+
+        quizPanel.addEventListener('pointerdown', function () {
+          if (!camStream) startCamera();
+        }, { once: true });
+
+        quizPanel.addEventListener('focusin', function () {
+          if (!camStream) startCamera();
+        }, { once: true });
+
+        /* —— 生成档案 —— */
+        function buildDossier() {
+          if (!state.name) {
+            fName.focus();
+            fName.placeholder = '请填写姓名或昵称';
+            fName.animate(
+              [{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }],
+              { duration: 220 }
+            );
+            return;
+          }
+
+          if (!photoData && camStream) capturePhoto();
+          var needsLateCapture = !photoData && !!camStream;
+
+          var s = stats();
+          var shares = platformShares();
+          var top = shares.length ? shares[0] : null;
+          var values = s.values;
+
+          dFile.textContent = 'DS-' + String(new Date().getFullYear()).slice(2) + '-' + code4();
+          dSerial.textContent = serial();
+          dName.textContent = state.name || '匿名访客';
+          dCity.textContent = state.city;
+          dRole.textContent = state.role;
+          dAge.textContent = state.age + ' 岁';
+          dHours.textContent = Number(state.hours).toFixed(1) + ' 小时';
+          dPeak.textContent = peakLabel();
+          dWake.textContent = timeLabel(state.wake);
+          dSleep.textContent = bedLabel(state.bed);
+
+          dPlatforms.innerHTML = shares.length
+            ? shares.map(function (item) {
+                return '<em>' + esc(item.label) + '</em><small>' + Math.round(item.pct) + '%</small>';
+              }).join('')
+            : '<small>未填写</small>';
+
+          dInterests.innerHTML = state.interests.length
+            ? state.interests.map(function (label) { return '<em>' + esc(label) + '</em>'; }).join('')
+            : '<small>未填写</small>';
+
+          dSummary.innerHTML = '<small>峰值</small> ' + peakLabel() +
+            '<small>在线百分位</small> P' + hoursPercentile() +
+            '<small>平台集中度</small> ' + hhi().toFixed(2) +
+            '<small>综合</small> ' + Math.round(s.avg) + '/100';
+
+          dRadar.innerHTML = radarSVG(values, 280, true);
+
+          dDims.innerHTML = DIM_DEFS.map(function (dim, i) {
+            return '<div class="doc-dim">' +
+              '<div class="doc-dim-head"><span>' + dim.name + '</span><b>' + Math.round(values[i]) + '</b></div>' +
+              '<div class="doc-dim-track"><i style="width:' + Math.round(values[i]) + '%"></i></div>' +
+              '<p>' + dim.desc + '</p>' +
+              '</div>';
+          }).join('');
+
+          var bedDesc = state.bed >= 24.5 ? '属于典型夜航作息' : state.bed <= 22.5 ? '属于晨间型作息' : '作息接近样本中位';
+          dNote.innerHTML = '<b>' + esc(state.name) + '</b> 的主画像为「<b>' + persona() + '</b>」：' +
+            (top ? esc(top.label) + ' 占其平台注意力的 <b>' + Math.round(top.pct) + '%</b>，' : '') +
+            '每日在线 <b>' + Number(state.hours).toFixed(1) + ' 小时</b>，位于本地样本第 <b>' + hoursPercentile() + '</b> 百分位；' +
+            '注意力峰值出现在 <b>' + peakLabel() + '</b>，' + bedDesc + '。六维中「' + DIM_DEFS[s.maxIndex].name + '」最强（' + Math.round(values[s.maxIndex]) + '），' +
+            '「' + DIM_DEFS[s.minIndex].name + '」最弱（' + Math.round(values[s.minIndex]) + '）。';
+
+          dMethods.innerHTML = [
+            ['百分位对标', '在线时长对照 ' + SAMPLE_TOTAL + ' 份本地样例，得 P' + hoursPercentile() + '。'],
+            ['极差归一化', '平台数、兴趣数、作息偏移分别线性映射到 0–100。'],
+            ['等权合成', '六维均值 ' + Math.round(s.avg) + '，标准差 ' + s.sd.toFixed(1) + '，据此定为 ' + s.grade + ' 级。']
+          ].map(function (item, i) {
+            return '<li><i>' + pad2(i + 1) + '</i><span><b>' + item[0] + '</b>' + item[1] + '</span></li>';
+          }).join('');
+
+          dGrade.textContent = s.grade + ' 级';
+
+          var now = new Date();
+          dFootMeta.textContent = '采集于 ' + now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate()) +
+            ' ' + pad2(now.getHours()) + ':' + pad2(now.getMinutes()) + ' · 本地生成';
+
+          paintPhoto();
+          openDossier();
+          if (needsLateCapture) captureWhenReady(8);
+        }
+
+        function openDossier() {
+          lastFocus = document.activeElement;
+          dossier.hidden = false;
+          document.body.classList.add('modal-open');
+          dossierDoc.scrollTop = 0;
+          dossierClose.focus();
+        }
+
+        function closeDossier() {
+          dossier.hidden = true;
+          document.body.classList.remove('modal-open');
+          if (lastFocus && lastFocus.focus) lastFocus.focus();
+        }
+
+        $('btnBuild').addEventListener('click', buildDossier);
+        $('btnBuildMini').addEventListener('click', buildDossier);
+        dossierClose.addEventListener('click', closeDossier);
+        dossierBackdrop.addEventListener('click', closeDossier);
+
+        document.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape' && !dossier.hidden) closeDossier();
+        });
+
+        dRetake.addEventListener('click', function () {
+          dRetake.textContent = '重拍中…';
+          startCamera().then(function (ok) {
+            if (!ok) {
+              dRetake.textContent = '重拍';
+              return;
+            }
+            setTimeout(function () {
+              capturePhoto();
+              paintPhoto();
+              dRetake.textContent = '重拍';
+            }, 420);
+          });
+        });
+
+        dPrint.addEventListener('click', function () { window.print(); });
+
+        /* —— 随机 / 重置 —— */
+        function randomPick(list) {
+          return list[Math.floor(Math.random() * list.length)];
+        }
+
+        $('btnRandom').addEventListener('click', function () {
+          state.name = randomPick(NAME_POOL);
+          state.city = randomPick(CITIES);
+          state.role = randomPick(ROLES);
+          state.age = 20 + Math.floor(Math.random() * 22);
+          state.hours = Math.round((2 + Math.random() * 10) * 2) / 2;
+          state.wake = randomPick(wakeOptions);
+          state.bed = randomPick(sleepOptions);
+          state.platforms = PLATFORMS.map(function (item) { return item[0]; })
+            .sort(function () { return Math.random() - 0.5; })
+            .slice(0, 2 + Math.floor(Math.random() * 2));
+          state.interests = INTERESTS.slice()
+            .sort(function () { return Math.random() - 0.5; })
+            .slice(0, 2 + Math.floor(Math.random() * 2));
+          [1, 2, 3, 4, 5, 6].forEach(touch);
+          fName.placeholder = '例如 小林';
+          syncControls();
+        });
+
+        $('btnReset').addEventListener('click', function () {
+          state = {
+            name: '', city: DEFAULT_STATE.city, role: DEFAULT_STATE.role, age: DEFAULT_STATE.age,
+            hours: DEFAULT_STATE.hours, wake: DEFAULT_STATE.wake, bed: DEFAULT_STATE.bed,
+            platforms: DEFAULT_STATE.platforms.slice(), interests: DEFAULT_STATE.interests.slice()
+          };
+          touched = Object.create(null);
+          fName.placeholder = '例如 小林';
+          syncControls();
+        });
+
+        /* —— 顶栏 —— */
+        function tickClock() {
+          var now = new Date();
+          liveClock.textContent = pad2(now.getHours()) + ':' + pad2(now.getMinutes()) + ':' + pad2(now.getSeconds());
+        }
+        tickClock();
+        setInterval(tickClock, 1000);
+
+        $('btnFull').addEventListener('click', function () {
+          if (document.fullscreenElement) {
+            document.exitFullscreen();
+          } else {
+            document.documentElement.requestFullscreen().catch(function () {});
+          }
+        });
+
+        window.addEventListener('beforeunload', function () {
+          if (camStream) camStream.getTracks().forEach(function (track) { track.stop(); });
+        });
+
+        /* —— 启动 —— */
+        syncControls();
+      })();
+    </script>
+  </body>
+</html>

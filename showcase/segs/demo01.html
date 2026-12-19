@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#F7F5F0}canvas{display:block}</style>
+<script src="../common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const seg = createSegment();
+window.DURATION = seg.duration;
+const AC = '#D4F542';
+
+const URL_TXT = 'https://s.weibo.com/top/summary?cate=hot';
+const LOGS = [
+  [4.2,  'GET /top/summary  200',        '#3A3A38'],
+  [4.65, '解析列表 · 提取 24 条',        '#3A3A38'],
+  [5.1,  'GET /top/summary?page=2  200', '#3A3A38'],
+  [5.55, '限速等待 0.8s · 合规',         '#8A8778'],
+  [6.0,  '解析列表 · 提取 24 条',         '#3A3A38'],
+  [6.45, '字段对齐 · 阅读数/讨论数',     '#3A3A38'],
+  [6.9,  'GET /top/summary?page=3  200',  '#3A3A38'],
+  [7.35, '情感标注 · 24 条',             '#3A3A38'],
+  [7.8,  '累计 3 页 · 72 行',            AC === '#D4F542' ? '#5A6B12' : '#3A3A38'],
+  [8.25, 'GET /top/summary?page=4  200', '#3A3A38'],
+  [8.7,  '去重 · 0 条重复',              '#3A3A38'],
+  [9.15, 'GET /top/summary?page=5  200',  '#3A3A38'],
+  [9.6,  '增量写入 · data/raw',          '#3A3A38'],
+];
+
+const cursorPts = [
+  [0.4, 960, 540],
+  [1.2, 310, 303, 1],      // click URL input
+  [3.6, 1165, 269, 1],     // rate dropdown
+  [4.0, 1165, 389, 1],     // pick 1页/秒
+  [4.5, 1165, 389, 1],     // 开始采集（就地）
+  [5.2, 700, 500, 0],
+  [12.0, 1430, 650, 1],    // 入库卡片
+];
+
+function drawScene(ctx, t, u){
+  ctx.fillStyle = PAL.paper; ctx.fillRect(0,0,W,H);
+  drawGrid(ctx,{step:120,alpha:0.3});
+  drawCapsule(ctx, 60, 52, '01 · 数据采集 COLLECT · 实机演示', {bg:PAL.ink, fg:AC, size:24});
+  drawStepBar(ctx, 0, 52, ['新建任务','配置','采集','入库'], t<4?0:(t<11.5?2:3), {accent:AC, right:1860});
+
+  const bx=140, by=150, bw=1180, bh=780;
+  drawWindow(ctx, bx, by, bw, bh, '采集任务 · weibo_hot · 已授权', {bg:'#FFFFFF'});
+
+  // URL input
+  ctx.fillStyle='#F0EEE7'; rr(ctx,bx+40,by+90,820,58,29); ctx.fill();
+  ctx.strokeStyle='#D8D4CA'; ctx.lineWidth=2; rr(ctx,bx+40,by+90,820,58,29); ctx.stroke();
+  ctx.font = monoFont(25,700); ctx.fillStyle=PAL.ink; ctx.textAlign='left'; ctx.textBaseline='middle';
+  const typedUrl = typed(URL_TXT, t-1.2, 26);
+  ctx.fillText(typedUrl + (t<3.3&&Math.floor(t*6)%2===0?'▌':''), bx+70, by+120);
+  if(t>3.2) drawCapsule(ctx, bx+700, by+104, '✓ 合规域名', {bg:AC,fg:PAL.ink,size:19,padX:12,padY:5});
+
+  // rate dropdown
+  const drOpen = t>3.65 && t<4.05;
+  const drSel = t>=3.95;
+  rr(ctx,bx+900,by+90,250,58,29); ctx.fillStyle = drSel?PAL.ink:'#F0EEE7'; ctx.fill();
+  ctx.font=atlasFont(700,23); ctx.fillStyle=drSel?AC:PAL.ink;
+  ctx.fillText(drSel?'限速 1 页/秒':'限速设置 ▾', bx+930, by+120);
+  if(drOpen){
+    ['0.5 页/秒','1 页/秒','2 页/秒'].forEach((o,i)=>{
+      rr(ctx,bx+900,by+158+i*56,250,50,12); ctx.fillStyle= i===1?AC:'#FFFFFF'; ctx.fill();
+      ctx.strokeStyle=PAL.line; ctx.lineWidth=1.5; rr(ctx,bx+900,by+158+i*56,250,50,12); ctx.stroke();
+      ctx.font=atlasFont(600,22); ctx.fillStyle=PAL.ink; ctx.fillText(o, bx+930, by+183+i*56);
+    });
+  }
+
+  // start button
+  const runP = popAt(t, 3.0, 0.25);
+  if(runP>0){
+    ctx.save(); ctx.translate(bx+900, by+210); ctx.scale(runP,runP);
+    rr(ctx,0,0,250,58,29); ctx.fillStyle = t<4.5?PAL.ink:AC; ctx.fill();
+    ctx.font=atlasFont(800,24); ctx.fillStyle = t<4.5?PAL.paper:PAL.ink; ctx.textAlign='center';
+    ctx.fillText(t<4.5?'开始采集':'采集中…', 125, 30);
+    ctx.textAlign='left';
+    ctx.restore();
+  }
+
+  // progress panel
+  const py0 = by+310;
+  ctx.fillStyle='#FAF8F3'; rr(ctx,bx+40,py0,bw-80,bh-360,12); ctx.fill();
+  const done = t>=11.5;
+  const pages = Math.min(48, Math.max(0, Math.floor((t-4.5)*7.5)));
+  // big counter
+  ctx.font=atlasFont(900,84); ctx.fillStyle=PAL.ink; ctx.textBaseline='alphabetic';
+  ctx.fillText(String(pages).padStart(2,'0'), bx+80, py0+110);
+  ctx.font=atlasFont(700,26); ctx.fillStyle='#9B978B';
+  ctx.fillText('/ 48 页', bx+80+String(pages).padStart(2,'0').length*52+14, py0+110);
+  // progress bar
+  const prog = clamp((t-4.5)/7, 0, 1);
+  rr(ctx,bx+80,py0+140,bw-240,22,11); ctx.fillStyle='#E9E6DD'; ctx.fill();
+  if(prog>0){ rr(ctx,bx+80,py0+140,(bw-240)*ease.outQuad(prog),22,11); ctx.fillStyle=done?PAL.ink:AC; ctx.fill(); }
+  if(prog>=1){
+    const cp=popAt(t,11.5,0.3);
+    ctx.save(); ctx.translate(bx+bw-420, py0+90); ctx.scale(cp,cp);
+    drawCapsule(ctx,0,0,'✓ 采集完成',{bg:AC,fg:PAL.ink,size:26,padX:20,padY:12});
+    ctx.restore();
+  }
+  // live logs (keep inside progress panel: 5 rows max)
+  ctx.font=monoFont(22,400);
+  const visible = LOGS.filter(l=>t>=l[0]).slice(-5);
+  visible.forEach((l,i)=>{
+    const yy = py0+185+i*44;
+    ctx.fillStyle=l[2]; ctx.font=monoFont(22,400);
+    ctx.fillText(`▸ ${l[1]}`, bx+80, yy);
+  });
+  // rows counter chip
+  if(t>6){
+    const rows = Math.max(0, pages*24);
+    drawCapsule(ctx, bx+80, by+bh-70, `已抓取 ${rows} 行 · 0 失败`, {bg:'#FFFFFF',fg:PAL.ink,size:22,padX:16,padY:9});
+  }
+
+  // right rail: chips
+  const rx=1390;
+  ['微博扫码已授权','robots.txt 已校验','UA 标识 · DataShine','断点续采支持'].forEach((c,i)=>{
+    const p=popAt(t, 1.0+i*0.2, 0.25);
+    if(p>0){ ctx.save(); ctx.translate(rx, 180+i*90); ctx.scale(p,p);
+      drawCapsule(ctx,0,0,c,{bg:'#FFFFFF',fg:PAL.ink,size:22,padX:18,padY:11}); ctx.restore(); }
+  });
+  // save dataset card
+  const sp=popAt(t, 12.1, 0.3);
+  if(sp>0){
+    ctx.save(); ctx.translate(rx, 560); ctx.scale(sp,sp);
+    drawWindow(ctx,-30,0,400,320,'入库',{bg:'#FFFFFF'});
+    drawCapsule(ctx,-6,90,'数据集已保存',{bg:PAL.ink,fg:AC,size:24,padX:18,padY:12});
+    ctx.font=monoFont(24,700); ctx.fillStyle=PAL.ink;
+    ctx.fillText('weibo_hot_2026', -6, 190);
+    ctx.font=atlasFont(600,22); ctx.fillStyle='#9B978B';
+    ctx.fillText('1,246 行 · 22 字段', -6, 240);
+    ctx.restore();
+  }
+
+  const cur = cursorAt(t, cursorPts);
+  drawCursor(ctx, cur);
+  drawCountdown(ctx,u,seg.duration);
+  drawStamp(ctx,'DATASHINE · COLLECT · LIVE',{size:20});
+}
+</script>
+<script src="demo_boot.js"></script>
+</body></html>

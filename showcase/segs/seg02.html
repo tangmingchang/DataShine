@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#F7F5F0}canvas{display:block}</style>
+<script src="../common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const seg = createSegment();
+window.DURATION = seg.duration;
+
+function drawScene(ctx, t, u){
+  ctx.fillStyle = PAL.paper; ctx.fillRect(0,0,W,H);
+  drawGrid(ctx,{step:120,alpha:0.3});
+  drawCapsule(ctx, 60, 52, '02 · 数据画像 PROFILE', {bg:PAL.ink, fg:PAL.accent, size:24});
+
+  // CSV table window
+  const bx=120, by=160, bw=1020, bh=780;
+  drawWindow(ctx, bx, by, bw, bh, 'analysis-service · 数据画像', {bg:'#FFFFFF'});
+  const headers = ['城市','GDP(亿)','人口(万)','增速','主导产业'];
+  const rows = [
+    ['上海','47218','2487','5.0%','金融'],
+    ['北京','43760','2189','5.2%','科技'],
+    ['深圳','34606','1768','6.0%','制造'],
+    ['杭州','20059','1237','6.3%','数字'],
+    ['成都','22075','2119','6.1%','消费'],
+    ['武汉','20011','1373','5.8%','光电子'],
+    ['西安','12010','1300','5.5%','文旅'],
+    ['昆明','7865','860','5.1%','贸易']
+  ];
+  const ty0=by+140, rowH=68;
+  ctx.fillStyle=PAL.ink; ctx.fillRect(bx+40,ty0-10,bw-80,50);
+  ctx.font=atlasFont(700,22); ctx.fillStyle=PAL.paper; ctx.textBaseline='middle';
+  headers.forEach((h,i)=>ctx.fillText(h,bx+70+i*190,ty0+15));
+  const nR = clamp(Math.floor((t-0.5)/0.18)+1,0,rows.length);
+  for(let i=0;i<nR;i++){
+    const ap=clamp((t-0.5-i*0.18)/0.14,0,1);
+    const yy=ty0+54+i*rowH;
+    ctx.globalAlpha=ap;
+    ctx.fillStyle=i%2?'#F4F2EC':'#FFF'; ctx.fillRect(bx+40,yy,bw-80,rowH-8);
+    ctx.font=atlasFont(400,22); ctx.fillStyle=PAL.ink;
+    rows[i].forEach((v,j)=>ctx.fillText(v,bx+70+j*190,yy+30));
+    ctx.globalAlpha=1;
+  }
+  // column type badges slide in
+  const types=['类别','数值','数值','数值','类别'];
+  const nB = clamp(Math.floor((t-1.9)/0.12)+1,0,5);
+  for(let j=0;j<nB;j++){
+    const ap=clamp((t-1.9-j*0.12)/0.12,0,1);
+    ctx.globalAlpha=ap;
+    drawCapsule(ctx, bx+70+j*190+40, ty0-84, types[j], {bg: j===0||j===4?'#EDE9DF':PAL.accent, fg:PAL.ink, size:17, padX:9, padY:4});
+    ctx.globalAlpha=1;
+  }
+
+  // quality panel right
+  const qx=1200, qy=170;
+  drawWindow(ctx, qx, qy, 640, 560, '质量评分', {bg:'#FFFFFF'});
+  const scoreP = clamp((t-1.2)/0.9,0,1);
+  const score = Math.round(92*ease.outCubic(scoreP));
+  // ring
+  const cx0=qx+320, cy0=qy+270, R=150;
+  ctx.lineWidth=26; ctx.strokeStyle='#EFEDE6';
+  ctx.beginPath(); ctx.arc(cx0,cy0,R,0,Math.PI*2); ctx.stroke();
+  ctx.strokeStyle=PAL.accent; ctx.lineCap='round';
+  ctx.beginPath(); ctx.arc(cx0,cy0,R,-Math.PI/2,-Math.PI/2+Math.PI*2*0.92*ease.outCubic(scoreP)); ctx.stroke();
+  ctx.font=atlasFont('900',96); ctx.fillStyle=PAL.ink; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(score, cx0, cy0-8);
+  ctx.font=atlasFont(700,24); ctx.fillText('质量分', cx0, cy0+66);
+  ctx.textAlign='left';
+  const chips=['缺失率 0.8%','重复行 0','数值列 3 · 类别列 2','样本量 8 行'];
+  chips.forEach((c,i)=>{
+    const cp=popAt(t,1.6+i*0.12,0.22);
+    if(cp>0){ ctx.save(); ctx.translate(qx+60,qy+470+i*0+0); ctx.restore();
+      const wch = ctx.measureText(c).width;
+      ctx.globalAlpha=cp;
+      drawCapsule(ctx, qx+40+(i%2)*310, qy+480+Math.floor(i/2)*56, c, {bg:'#F4F2EC', fg:PAL.ink, size:20, padX:12,padY:8});
+      ctx.globalAlpha=1;}
+  });
+  // mini histogram bottom right
+  const hx=1200, hy=790;
+  drawWindow(ctx, hx, hy, 640, 240, '分布 · GDP', {bg:'#FFFFFF'});
+  const bars=[0.35,0.55,0.8,1.0,0.72,0.5,0.3,0.15];
+  bars.forEach((b,i)=>{
+    const bp=clamp((t-1.3-i*0.08)/0.2,0,1);
+    const bh2=b*150*ease.outCubic(bp);
+    ctx.fillStyle=i===3?PAL.accent:PAL.ink;
+    ctx.fillRect(hx+70+i*68, hy+190-bh2, 46, bh2);
+  });
+  drawCountdown(ctx,u,seg.duration);
+  drawStamp(ctx,'DATASHINE · PROFILE',{size:20});
+}
+</script>
+<script src="seg_boot.js"></script>
+</body></html>

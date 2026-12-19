@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#F7F5F0}canvas{display:block}</style>
+<script src="../common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const seg = createSegment();
+window.DURATION = seg.duration;
+
+function drawScene(ctx, t, u){
+  ctx.fillStyle = PAL.paper; ctx.fillRect(0,0,W,H);
+  drawGrid(ctx,{step:120,alpha:0.25});
+  drawCapsule(ctx, 60, 52, '10 · 设计语言 ATLAS', {bg:PAL.ink, fg:PAL.accent, size:24});
+
+  // color palette swatches
+  const swatches=[[PAL.paper,'Paper #F7F5F0'],[PAL.ink,'Ink #0A0A0A'],[PAL.accent,'Accent #D4F542']];
+  swatches.forEach((s,i)=>{
+    const p=popAt(t,0.1+i*0.12,0.3);
+    if(p<=0) return;
+    const x=140, y=190+i*230;
+    ctx.save(); ctx.translate(x+(1-p)*60, y); ctx.scale(p,p);
+    rr(ctx,0,0,520,190,16);
+    ctx.fillStyle=s[0]; ctx.fill();
+    ctx.strokeStyle=PAL.ink; ctx.lineWidth=3; rr(ctx,0,0,520,190,16); ctx.stroke();
+    ctx.font=monoFont(24,700);
+    ctx.fillStyle= s[0]===PAL.ink ? '#F7F5F0' : PAL.ink;
+    ctx.fillText(s[1], 28, 46);
+    ctx.restore();
+  });
+
+  // typography specimen right
+  const tp=popAt(t,0.7,0.4);
+  if(tp>0){
+    ctx.save(); ctx.translate(820, 190); ctx.scale(tp,tp);
+    ctx.font=atlasFont('900',74); ctx.fillStyle=PAL.ink;
+    ctx.fillText('DATA', 0, 74);
+    ctx.fillText('SHINE', 0, 164);
+    ctx.font=atlasFont(400,34); ctx.fillStyle=PAL.inkSoft;
+    ctx.fillText('让每个人都读得懂分析', 4, 240);
+    ctx.font='italic 30px Georgia, serif'; ctx.fillStyle=PAL.inkSoft;
+    ctx.fillText('Interaction Atlas — editorial yearbook', 4, 292);
+    ctx.restore();
+  }
+
+  // numbered module list (like platform sidebar)
+  const mods=['01 数据采集','02 总览','03 数据画像','04 推荐报告','05 可视化工坊','06 SQL 实验室','07 统计工作台','08 方法库','09 MCP'];
+  mods.forEach((m,i)=>{
+    const p=popAt(t,1.1+i*0.08,0.22);
+    if(p<=0) return;
+    const col=Math.floor(i/3), row=i%3;
+    ctx.save(); ctx.globalAlpha=p*0.92;
+    const x=1250+col*250, y=190+row*120;
+    ctx.font=monoFont(24,700); ctx.fillStyle=PAL.ink;
+    ctx.fillText(m.split(' ')[0], x, y+34);
+    ctx.font=atlasFont(400,26); ctx.fillStyle=PAL.ink;
+    ctx.fillText(m.split(' ')[1], x+66, y+34);
+    ctx.strokeStyle=PAL.line; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(x, y+58); ctx.lineTo(x+180, y+58); ctx.stroke();
+    ctx.restore();
+  });
+
+  // big ATLAS statement
+  const bp=popAt(t,2.1,0.35);
+  if(bp>0){
+    ctx.save(); ctx.translate(820, 780); ctx.scale(bp,bp);
+    ctx.font=atlasFont('900',150); ctx.fillStyle=PAL.ink;
+    ctx.fillText('ATLAS', 0, 0);
+    const wA=ctx.measureText('ATLAS').width;
+    ctx.fillStyle=PAL.accent; ctx.fillRect(0, 22, wA*1.02, 18);
+    ctx.font=atlasFont(700,30); ctx.fillStyle=PAL.ink;
+    ctx.fillText('纸白 · 墨黑 · 荧光黄绿 —— 编辑年鉴排版', 4, 96);
+    ctx.restore();
+  }
+  drawCountdown(ctx,u,seg.duration);
+  drawStamp(ctx,'DATASHINE · DESIGN',{size:20});
+}
+</script>
+<script src="seg_boot.js"></script>
+</body></html>

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#F7F5F0}canvas{display:block}</style>
+<script src="../common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const seg = createSegment();
+window.DURATION = seg.duration;
+
+function drawScene(ctx, t, u){
+  ctx.fillStyle = PAL.paper; ctx.fillRect(0,0,W,H);
+  drawGrid(ctx,{step:120,alpha:0.3});
+  drawCapsule(ctx, 60, 52, '06 · 统计工作台 STATS', {bg:PAL.ink, fg:PAL.accent, size:24});
+
+  // header banner
+  const hp=popAt(t,0.15,0.3);
+  if(hp>0){
+    ctx.save(); ctx.translate(960,140); ctx.scale(hp,hp);
+    ctx.font=atlasFont('900',44); ctx.fillStyle=PAL.ink; ctx.textAlign='center';
+    ctx.fillText('独立样本 t 检验（Welch）', 0, 0);
+    ctx.restore(); ctx.textAlign='left';
+  }
+
+  // SPSS style result table
+  const bx=140, by=210, bw=1040, bh=560;
+  drawWindow(ctx, bx, by, bw, bh, '分析结果 · Analysis Report', {bg:'#FFFFFF'});
+  const cols=['','统计量 t','df','p 值','显著性'];
+  const dataRows=[
+    ['科技组 vs 金融组','-3.42','14.8','0.0019','***'],
+    ['数字组 vs 制造组','1.87','11.2','0.0741','n.s.'],
+    ['消费组 vs 文旅组','-2.61','9.4','0.0138','*'],
+    ['科技组 vs 数字组','2.15','13.1','0.0352','*']
+  ];
+  ctx.font=atlasFont(700,24); ctx.fillStyle=PAL.ink; ctx.textBaseline='middle';
+  const cx0=[bx+70,bx+320,bx+520,bx+690,bx+880];
+  cols.forEach((c,i)=>ctx.fillText(c,cx0[i],by+130));
+  ctx.strokeStyle=PAL.ink; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(bx+50,by+160); ctx.lineTo(bx+bw-50,by+160); ctx.stroke();
+  const nR=clamp(Math.floor((t-0.5)/0.3)+1,0,dataRows.length);
+  for(let i=0;i<nR;i++){
+    const ap=clamp((t-0.5-i*0.3)/0.2,0,1);
+    ctx.globalAlpha=ap;
+    const yy=by+215+i*78;
+    ctx.font=atlasFont(700,24); ctx.fillStyle=PAL.ink;
+    ctx.fillText(dataRows[i][0],cx0[0],yy);
+    ctx.font=monoFont(24); ctx.fillStyle=PAL.inkSoft;
+    ctx.fillText(dataRows[i][1],cx0[1],yy);
+    ctx.fillText(dataRows[i][2],cx0[2],yy);
+    ctx.fillText(dataRows[i][3],cx0[3],yy);
+    const sig=dataRows[i][4];
+    const isSig = sig!=='n.s.';
+    // significance stars pop with accent highlight
+    if(isSig){
+      ctx.fillStyle='rgba(212,245,66,0.85)';
+      rr(ctx,cx0[4]-14,yy-24,120,48,8); ctx.fill();
+    }
+    ctx.font=atlasFont('900',28); ctx.fillStyle=isSig?PAL.ink:'#B8B5AA';
+    ctx.fillText(sig,cx0[4],yy);
+    ctx.globalAlpha=1;
+  }
+  ctx.font=atlasFont(400,19); ctx.fillStyle=PAL.inkSoft;
+  ctx.fillText('* p<0.05   ** p<0.01   *** p<0.001', bx+70, by+bh-24);
+
+  // right column: effect size + CI
+  const rx=1240, ry2=210;
+  drawWindow(ctx, rx, ry2, 560, 265, '效应量 Cohen\'s d', {bg:'#FFFFFF'});
+  const dp=clamp((t-1.6)/0.5,0,1);
+  const dval=(1.42*ease.outCubic(dp)).toFixed(2);
+  ctx.font=atlasFont('900',88); ctx.fillStyle=PAL.ink;
+  ctx.fillText(dval, rx+60, ry2+175);
+  drawCapsule(ctx, rx+280, ry2+110, '效果：很大', {bg:PAL.accent, fg:PAL.ink, size:22, padX:14, padY:8});
+
+  const rx2=1240, ry3=510;
+  drawWindow(ctx, rx2, ry3, 560, 260, '95% 置信区间', {bg:'#FFFFFF'});
+  const ciP=clamp((t-2.0)/0.5,0,1);
+  const cx0m=rx2+90, cw2=390;
+  ctx.strokeStyle=PAL.line; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(cx0m,ry3+140); ctx.lineTo(cx0m+cw2,ry3+140); ctx.stroke();
+  for(let k=0;k<=4;k++){ ctx.beginPath(); ctx.moveTo(cx0m+k*cw2/4,ry3+128); ctx.lineTo(cx0m+k*cw2/4,ry3+152); ctx.stroke(); }
+  // CI bar [-3.98, -1.31]
+  const l=-3.98, r=-1.31, min=-5, max=0;
+  const a=cx0m+((l-min)/(max-min))*cw2, b=cx0m+((r-min)/(max-min))*cw2;
+  const bw2=(b-a)*ease.outCubic(ciP);
+  ctx.fillStyle='rgba(212,245,66,0.8)';
+  rr(ctx,a,ry3+128,bw2,24,12); ctx.fill();
+  ctx.strokeStyle=PAL.ink; ctx.lineWidth=3;
+  if(ciP>=1){ ctx.beginPath(); ctx.moveTo(b,ry3+120); ctx.lineTo(b,ry3+164); ctx.stroke(); }
+  ctx.font=monoFont(20); ctx.fillStyle=PAL.inkSoft;
+  ctx.fillText('[ -3.98 , -1.31 ]', rx2+180, ry3+205);
+
+  // AI interpretation strip
+  const ap2=popAt(t,2.4,0.3);
+  if(ap2>0){
+    ctx.save(); ctx.globalAlpha=ap2;
+    drawWindow(ctx, 140, 810, 1660, 180, 'AI 解读 · DeepSeek', {bg:'#FFFFFF'});
+    ctx.font=atlasFont(400,26); ctx.fillStyle=PAL.ink;
+    ctx.fillText('科技组与金融组增速差异极其显著（p=0.0019***，Cohen\'s d=1.42），可拒绝均值相等的原假设……', 190, 930);
+    drawCapsule(ctx, 1550, 878, 'DeepSeek', {bg:PAL.ink, fg:PAL.accent, size:20, padX:12, padY:7});
+    ctx.restore();
+  }
+  drawCountdown(ctx,u,seg.duration);
+  drawStamp(ctx,'DATASHINE · STATS',{size:20});
+}
+</script>
+<script src="seg_boot.js"></script>
+</body></html>

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>文献图谱 · DataShine</title>
+    <meta name="description" content="数据科学智能体方向的前瞻论文阅读室：10 篇 arXiv 论文，本地 PDF 全文可读。">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,600;9..40,700&family=Noto+Sans+SC:wght@400;500;700;900&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" href="/static/literature.css">
+  </head>
+  <body class="lit-body">
+    <div class="lit-progress" role="presentation"><span id="litProgressFill"></span></div>
+
+    <header class="lit-top">
+      <a class="lit-brand" href="/" aria-label="返回 DataShine 工作台">
+        <span class="lit-mark" aria-hidden="true"><span>D</span><i></i><span>S</span></span>
+        <span class="lit-brand-copy">
+          <strong>DataShine</strong>
+          <small>LITERATURE ATLAS</small>
+        </span>
+      </a>
+
+      <nav class="lit-crumb" aria-label="位置">
+        <a href="/">工作台</a>
+        <span class="lit-slash">/</span>
+        <span aria-current="page">文献图谱</span>
+      </nav>
+
+      <div class="lit-top-actions">
+        <span class="lit-counter" id="litCounter">0 / 10 已读</span>
+        <button type="button" class="lit-ghost" id="litReset">重置进度</button>
+        <a class="lit-back" href="/">返回工作台 <span aria-hidden="true">→</span></a>
+      </div>
+    </header>
+
+    <main class="lit-main">
+      <section class="lit-hero">
+        <div class="lit-hero-copy">
+          <p class="lit-eyebrow"><span>SECTION 08</span> READING ROOM · arXiv 2024—2025</p>
+          <h1>数据科学智能体<br>文献图谱</h1>
+          <p class="lit-en">A FIELD GUIDE TO AUTONOMOUS DATA ANALYSIS</p>
+          <p class="lit-lead">
+            从「LLM 会写 SQL」到「LLM 能独立完成一份研究报告」，这个领域在过去两年完成了范式跃迁。
+            这里收录 10 篇代表性前瞻论文，按<strong>自主智能体</strong>、<strong>综述全景</strong>、<strong>能力评测</strong>三条线索编排，
+            PDF 全文已随平台一起分发，可直接在页面内阅读。
+          </p>
+        </div>
+
+        <aside class="lit-stats" aria-label="文献统计">
+          <div class="lit-stat">
+            <strong>10</strong>
+            <span>PAPERS</span>
+            <small>全部本地 PDF</small>
+          </div>
+          <div class="lit-stat">
+            <strong>03</strong>
+            <span>THREADS</span>
+            <small>智能体 / 综述 / 评测</small>
+          </div>
+          <div class="lit-stat">
+            <strong>2y</strong>
+            <span>SPAN</span>
+            <small>2024 → 2025</small>
+          </div>
+          <div class="lit-stat lit-stat-wide">
+            <strong id="litStatRead">0%</strong>
+            <span>PROGRESS</span>
+            <small>本地记录你的阅读进度</small>
+          </div>
+        </aside>
+      </section>
+
+      <section class="lit-threads" aria-label="研究脉络">
+        <article class="lit-thread">
+          <span class="lit-thread-no">01</span>
+          <h2>范式奠基</h2>
+          <p>分层图规划、可编程节点生成，把数据分析拆成可执行、可验证的智能体任务图。</p>
+          <span class="lit-thread-tag">2024 · Data Interpreter</span>
+        </article>
+        <span class="lit-thread-arrow" aria-hidden="true">→</span>
+        <article class="lit-thread">
+          <span class="lit-thread-no">02</span>
+          <h2>自主化</h2>
+          <p>不再依赖固定工作流，用课程式训练让模型从数据源一路走到分析师级报告。</p>
+          <span class="lit-thread-tag">2025 · DeepAnalyze / DS-STAR</span>
+        </article>
+        <span class="lit-thread-arrow" aria-hidden="true">→</span>
+        <article class="lit-thread">
+          <span class="lit-thread-no">03</span>
+          <h2>可评估</h2>
+          <p>真实企业级 SQL、异构格式、开放式问题——基准开始追问「到底能不能用」。</p>
+          <span class="lit-thread-tag">2024—2025 · Spider 2.0 / DA-Code</span>
+        </article>
+      </section>
+
+      <section class="lit-controls" aria-label="筛选与搜索">
+        <div class="lit-seg" id="litSeg" role="tablist">
+          <button type="button" class="lit-seg-btn is-active" data-theme="all" role="tab" aria-selected="true">全部 <b>10</b></button>
+          <button type="button" class="lit-seg-btn" data-theme="agent" role="tab" aria-selected="false">自主智能体 <b>3</b></button>
+          <button type="button" class="lit-seg-btn" data-theme="survey" role="tab" aria-selected="false">综述全景 <b>4</b></button>
+          <button type="button" class="lit-seg-btn" data-theme="eval" role="tab" aria-selected="false">能力评测 <b>3</b></button>
+        </div>
+        <div class="lit-tools">
+          <label class="lit-search">
+            <span aria-hidden="true">⌕</span>
+            <input id="litSearch" type="search" placeholder="搜索标题 / 作者 / 关键词，按 / 聚焦" autocomplete="off">
+          </label>
+          <label class="lit-check">
+            <input type="checkbox" id="litUnreadOnly">
+            <span>只看未读</span>
+          </label>
+          <span class="lit-result" id="litResultCount">10 篇</span>
+        </div>
+      </section>
+
+      <section class="lit-grid" id="litGrid" aria-live="polite"></section>
+      <p class="lit-empty" id="litEmpty" hidden>没有匹配的文献，换个关键词试试。</p>
+
+      <section class="lit-footnote">
+        <div>
+          <span class="lit-footnote-label">ABOUT THIS SHELF</span>
+          <p>所有论文均来自 arXiv 公开预印本，PDF 原文件存放于 <code>services/gateway/gateway_app/static/papers/</code>，
+          随平台离线可用。阅读进度仅保存在本机浏览器（localStorage），不会上传。</p>
+        </div>
+        <div>
+          <span class="lit-footnote-label">HOW TO READ</span>
+          <p>建议顺序：先读 01 建立「智能体能做什么」的直觉，再用 04—07 补齐全景，最后用 08—10 校准能力边界。</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="lit-footer">
+      <strong>DataShine</strong>
+      <span>Literature Atlas · 10 arXiv papers</span>
+      <span>让原始数据，成为可执行的洞察</span>
+      <a href="/">返回工作台 →</a>
+    </footer>
+
+    <div class="lit-reader" id="litReader" hidden>
+      <div class="lit-reader-backdrop" data-close="1"></div>
+      <div class="lit-reader-panel" role="dialog" aria-modal="true" aria-labelledby="readerTitle">
+        <header class="lit-reader-head">
+          <div class="lit-reader-id">
+            <span class="lit-reader-no" id="readerNo">01</span>
+            <div>
+              <strong id="readerTitle">—</strong>
+              <small id="readerMetaLine">—</small>
+            </div>
+          </div>
+          <div class="lit-reader-actions">
+            <a id="readerAbs" class="lit-act" href="#" target="_blank" rel="noopener">arXiv 摘要</a>
+            <a id="readerDownload" class="lit-act" href="#" target="_blank" rel="noopener">新标签打开</a>
+            <button type="button" class="lit-act lit-act-primary" id="readerMark">标记已读</button>
+            <button type="button" class="lit-reader-close" id="readerClose" aria-label="关闭阅读器">✕</button>
+          </div>
+        </header>
+        <div class="lit-reader-body">
+          <aside class="lit-reader-side" id="readerSide"></aside>
+          <div class="lit-reader-stage">
+            <iframe id="readerFrame" title="论文 PDF 全文"></iframe>
+            <div class="lit-reader-loading" id="readerLoading" hidden>
+              <span class="lit-spinner" aria-hidden="true"></span>
+              <strong>正在加载 PDF 全文</strong>
+              <small id="readerLoadingHint">—</small>
+              <a class="lit-act" id="readerLoadingOpen" href="#" target="_blank" rel="noopener">新标签打开</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="/static/literature.js"></script>
+  </body>
+</html>

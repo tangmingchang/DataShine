@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#F7F5F0}canvas{display:block}</style>
+<script src="../common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const seg = createSegment();
+window.DURATION = seg.duration;
+const AC = '#EB5757';
+
+const rnd = mulberry32(42);
+const DOTS = [];
+for(let i=0;i<64;i++){
+  const a = rnd()*Math.PI*2;
+  DOTS.push({ x: 0.12+rnd()*0.76, y: 0.15+rnd()*0.62 + Math.sin(a)*0.04, hot: rnd()>0.78 });
+}
+DOTS.sort((p,q)=>p.x-q.x);
+const TREND = DOTS.map(d=> d.y);
+
+const cursorPts = [
+  [0.4, 960, 540],
+  [1.4, 620, 327, 1],    // click 散点图 type
+  [2.6, 1135, 429, 1],    // click 渲染
+  [7.8, 1575, 387, 1],    // toggle matplotlib
+  [11.2, 960, 300, 0],
+];
+
+function drawChart(ctx, x, y, w, h, prog, style){
+  // style: 'svg' (paper) or 'mpl' (dark)
+  const mpl = style==='mpl';
+  const bg = mpl? '#0F1216' : '#FFFFFF';
+  rr(ctx,x,y,w,h,10); ctx.fillStyle=bg; ctx.fill();
+  ctx.strokeStyle=mpl?'#2A2F36':PAL.line; ctx.lineWidth=2; rr(ctx,x,y,w,h,10); ctx.stroke();
+  const px0=x+70, py0=y+h-70, pw=w-110, ph=h-120;
+  // axes
+  ctx.strokeStyle=mpl?'#4A5058':'#C9C5B8'; ctx.lineWidth=2;
+  if(prog>0){
+    ctx.beginPath(); ctx.moveTo(px0,py0); ctx.lineTo(px0+pw*ease.outCubic(clamp(prog*1.6,0,1)),py0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px0,py0); ctx.lineTo(px0,py0-ph*ease.outCubic(clamp(prog*1.6,0,1))); ctx.stroke();
+  }
+  // grid
+  ctx.strokeStyle=mpl?'#22272E':'#F0EEE7'; ctx.lineWidth=1;
+  for(let gy=1;gy<=4;gy++){ const yy=py0-ph*gy/5;
+    ctx.beginPath(); ctx.moveTo(px0,yy); ctx.lineTo(px0+pw,yy); ctx.stroke(); }
+  // ticks
+  ctx.font = mpl? monoFont(16): monoFont(16);
+  ctx.fillStyle = mpl?'#8A9098':'#9B978B';
+  [0,0.25,0.5,0.75,1].forEach((f,i)=>ctx.fillText(String(20+i*10)+'k', px0-46, py0-ph*f+5));
+  ['数字','科技','制造','消费','金融'].forEach((s,i)=>ctx.fillText(s, px0+pw*i/4-16, py0+30));
+  // dots appear
+  const n = Math.floor(DOTS.length*clamp(prog*1.2,0,1));
+  for(let i=0;i<n;i++){
+    const d = DOTS[i];
+    ctx.beginPath(); ctx.arc(px0+d.x*pw, py0-d.y*ph, 6, 0, Math.PI*2);
+    ctx.fillStyle = d.hot? AC : (mpl?'#6FB3C9':PAL.ink); ctx.fill();
+  }
+  // trend line
+  if(prog>0.85){
+    const lp = clamp((prog-0.85)/0.15,0,1);
+    miniLine(ctx, px0, py0-ph, pw, ph, TREND, {color:mpl?'#D4F542':'#8A6FE6', prog:lp, width:4, dot:false});
+  }
+  // legend
+  ctx.font=atlasFont(700,18);
+  ctx.fillStyle = mpl?'#C9CDD2':PAL.inkSoft;
+  ctx.fillText('● 阅读 vs 讨论  ● 热点话题', x+w-320, y+36);
+}
+
+function drawScene(ctx, t, u){
+  ctx.fillStyle = PAL.paper; ctx.fillRect(0,0,W,H);
+  drawGrid(ctx,{step:120,alpha:0.3});
+  drawCapsule(ctx, 60, 52, '04 · 可视化工坊 VISUALIZE · 实机演示', {bg:PAL.ink, fg:AC, size:24});
+  drawStepBar(ctx, 0, 52, ['选类型','映射','渲染','切引擎'], t<1.4?0:(t<2.6?1:(t<7.8?2:3)), {accent:AC, right:1860});
+
+  const bx=130, by=150, bw=1180, bh=780;
+  drawWindow(ctx, bx, by, bw, bh, '可视化工坊 · 图表构建器', {bg:'#FFFFFF'});
+
+  // chart type buttons
+  ctx.font=atlasFont(800,24); ctx.fillStyle=PAL.ink; ctx.fillText('图表类型', bx+50, by+120);
+  ['柱状图','折线图','散点图','箱线图'].forEach((c,i)=>{
+    const sel = i===2 && t>1.4;
+    const px = bx+50+i*180;
+    rr(ctx,px,by+140,160,74,12);
+    ctx.fillStyle = sel? PAL.ink : '#F2F0EA'; ctx.fill();
+    if(sel){ ctx.strokeStyle=AC; ctx.lineWidth=4; rr(ctx,px,by+140,160,74,12); ctx.stroke(); }
+    ctx.font=atlasFont(700,22); ctx.fillStyle= sel? AC:PAL.inkSoft;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(c, px+80, by+178); ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+  });
+  // axis mapping chips
+  ctx.font=atlasFont(800,24); ctx.fillStyle=PAL.ink; ctx.fillText('字段映射', bx+820, by+120);
+  const mapP = popAt(t, 1.8, 0.25);
+  if(mapP>0){
+    ctx.save(); ctx.globalAlpha=Math.min(1,mapP);
+    drawCapsule(ctx, bx+820, by+150, 'X · 主导产业', {bg:'#F0EEE7',fg:PAL.ink,size:21,padX:14,padY:10});
+    drawCapsule(ctx, bx+1020, by+150, 'Y · 增速', {bg:AC,fg:'#FFFFFF',size:21,padX:14,padY:10});
+    ctx.restore();
+  }
+  // render button
+  rr(ctx, bx+bw-300, by+250, 250, 58, 29); ctx.fillStyle=t<2.6?PAL.ink:'#E9E6DD'; ctx.fill();
+  ctx.font=atlasFont(800,23); ctx.fillStyle=t<2.6?PAL.paper:PAL.inkSoft; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(t<2.6?'SVG 引擎渲染':'渲染中…', bx+bw-175, by+280); ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+
+  // chart area
+  const isMpl = t>=8.0;
+  const switchP = clamp((t-8.0)/0.4, 0, 1);
+  const prog = t<2.6? 0 : clamp((t-2.6)/3.2, 0, 1);
+  if(!isMpl || switchP<1){
+    ctx.save(); ctx.globalAlpha = 1-switchP*0.9;
+    drawChart(ctx, bx+50, by+340, bw-100, 400, prog, 'svg');
+    ctx.restore();
+  }
+  if(isMpl){
+    ctx.save(); ctx.globalAlpha = switchP;
+    // re-render animation under matplotlib
+    const prog2 = clamp((t-8.2)/3.2, 0, 1);
+    drawChart(ctx, bx+50, by+340, bw-100, 400, prog2, 'mpl');
+    ctx.restore();
+  }
+
+  // engine toggle rail
+  const ex=1370;
+  drawCapsule(ctx, ex, 200, '渲染引擎', {bg:'#F0EEE7',fg:PAL.ink,size:22,padX:16,padY:10});
+  ['SVG 引擎','matplotlib 引擎'].forEach((e,i)=>{
+    const on = (i===0 && !isMpl)||(i===1 && isMpl);
+    const px=ex, py=270+i*84;
+    rr(ctx,px,py,410,66,33);
+    ctx.fillStyle = on? (isMpl?'#0F1216':PAL.ink) : '#FFFFFF'; ctx.fill();
+    ctx.strokeStyle = on? AC:PAL.line; ctx.lineWidth= on?4:2; rr(ctx,px,py,410,66,33); ctx.stroke();
+    // switch knob
+    const kp = on?1:0;
+    ctx.beginPath(); ctx.arc(px+342+(kp?44:0), py+33, 15, 0, Math.PI*2);
+    ctx.fillStyle = on? AC:'#C9C5B8'; ctx.fill();
+    ctx.font=atlasFont(700,21); ctx.fillStyle= on? (isMpl?AC:PAL.paper):'#9B978B';
+    ctx.fillText(e, px+22, py+40);
+  });
+  ['同数据 · 双风格','导出 SVG/PNG','交互式提示框','主题继承 ATLAS'].forEach((c,i)=>{
+    const p=popAt(t, 8.4+i*0.2, 0.25);
+    if(p>0){ ctx.save(); ctx.translate(ex, 470+i*70); ctx.scale(p,p);
+      drawCapsule(ctx,0,0,c,{bg:'#FFFFFF',fg:PAL.ink,size:20,padX:14,padY:8}); ctx.restore(); }
+  });
+  // switch caption
+  if(isMpl){
+    const cp=popAt(t, 8.1, 0.3);
+    ctx.save(); ctx.translate(1570, 950); ctx.scale(cp,cp);
+    drawCapsule(ctx,0,0,'引擎切换 0.4s · 风格无缝衔接',{bg:AC,fg:'#FFFFFF',size:22,padX:18,padY:10,align:'center'});
+    ctx.restore();
+  }
+
+  const cur = cursorAt(t, cursorPts);
+  drawCursor(ctx, cur);
+  drawCountdown(ctx,u,seg.duration);
+  drawStamp(ctx,'DATASHINE · VISUALIZE · LIVE',{size:20});
+}
+</script>
+<script src="demo_boot.js"></script>
+</body></html>

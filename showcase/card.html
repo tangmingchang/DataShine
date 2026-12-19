@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden}canvas{display:block}</style>
+<script src="common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const q = new URLSearchParams(location.search);
+const L1 = q.get('l1') || '数据从哪来？';
+const KW = q.get('kw') || '合规采集';
+const AC = q.get('accent') || PAL.accent;
+const LAYOUT = q.get('layout') || 'A';
+const IDX = q.get('idx') || '01';
+const TOTAL = q.get('total') || '10';
+const DUR = 1.0;
+window.DURATION = DUR;
+
+const CFG = {
+  A: { bg: AC,        l1c: PAL.ink, kwc: PAL.ink, ul: PAL.ink,    stampC: PAL.ink, stampBg: null },
+  B: { bg: '#F4EFE6', l1c: PAL.ink, kwc: PAL.ink, ul: AC,         stampC: PAL.ink, stampBg: null },
+  C: { bg: PAL.ink,   l1c: '#F7F5F0', kwc: AC,    ul: AC,         stampC: '#F7F5F0', stampBg: null },
+  D: { bg: PAL.ink,   l1c: '#F7F5F0', kwc: AC,    ul: '#F7F5F0',  stampC: '#F7F5F0', stampBg: null }
+}[LAYOUT];
+
+function slamIn(t, hit){ // scale 1.7->1 + reverb echoes
+  if(t < hit) return 0;
+  const p = clamp((t-hit)/0.11, 0, 1);
+  return p;
+}
+
+window.renderFrame = (u)=>{
+  const t = u*DUR;
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle = CFG.bg; ctx.fillRect(0,0,W,H);
+
+  // echo giant outline word drifting horizontally
+  ctx.save();
+  ctx.font = atlasFont('900', 560);
+  ctx.globalAlpha = LAYOUT==='A'||LAYOUT==='B' ? 0.06 : 0.08;
+  ctx.strokeStyle = (LAYOUT==='A'||LAYOUT==='B') ? PAL.ink : '#F7F5F0';
+  ctx.lineWidth = 3; ctx.textBaseline='middle';
+  const drift = (t*90) % 1400 - 200;
+  ctx.strokeText(KW.slice(0,2), -200 + drift, H/2);
+  ctx.restore();
+
+  // beat-2 flash + shake
+  let shakeX=0, shakeY=0, flash=0;
+  if(t<0.12) flash = 0.6*(1-t/0.12);
+  if(t>0.5 && t<0.62) flash = Math.max(flash, 0.5*(1-(t-0.5)/0.12));
+  if(t<0.16){ const d=(1-t/0.16)*12; shakeX=d; shakeY=d*0.5; }
+  if(t>0.5 && t<0.66){ const d=(1-(t-0.5)/0.16)*16; shakeX=d; shakeY=d*0.5; }
+
+  ctx.save();
+  ctx.translate(shakeX, shakeY);
+
+  // LAYOUT D: asymmetric — l1 top-left, kw bottom-right
+  const isD = LAYOUT==='D';
+  const l1x = isD ? 140 : 200;
+  const l1y = isD ? 260 : 350;
+  const kwx = isD ? W-200 : 200;
+  const kwy = isD ? H-180 : 720;
+
+  // line 1 slam @ beat 1
+  const p1 = slamIn(t, 0);
+  if(p1>0){
+    const sc = lerp(1.7,1,ease.outExpo(p1));
+    ctx.save();
+    ctx.translate(l1x, l1y); ctx.scale(sc,sc);
+    ctx.font = atlasFont('900', 84);
+    ctx.fillStyle = CFG.l1c; ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+    // speed lines
+    ctx.save(); ctx.globalAlpha=0.5*p1; ctx.strokeStyle=AC; ctx.lineWidth=4;
+    for(let i=0;i<6;i++){ ctx.beginPath(); ctx.moveTo(-120, -i*14-30); ctx.lineTo(40-i*8, -i*14-30); ctx.stroke(); }
+    ctx.restore();
+    ctx.fillText(L1, 0, 0);
+    ctx.restore();
+  }
+
+  // keyword slam @ beat 2
+  const p2 = slamIn(t, 0.5);
+  if(p2>0){
+    const sc = lerp(1.7,1,ease.outExpo(p2));
+    ctx.save();
+    ctx.translate(kwx, kwy); ctx.scale(sc,sc);
+    ctx.font = atlasFont('900', 190);
+    ctx.fillStyle = CFG.kwc; ctx.textAlign = isD?'right':'left'; ctx.textBaseline='alphabetic';
+    ctx.fillText(KW, 0, 0);
+    const kwW = ctx.measureText(KW).width;
+    // underline sweep after land
+    const up = ease.outCubic(clamp((t-0.62)/0.25,0,1));
+    if(up>0){
+      ctx.fillStyle = CFG.ul;
+      const ux = isD ? -kwW : 0;
+      ctx.fillRect(ux, 26, kwW*up, 18);
+    }
+    ctx.restore();
+  }
+
+  // module stamp bottom-right / bottom-left for D
+  ctx.font = monoFont(26,700);
+  ctx.fillStyle = CFG.stampC; ctx.globalAlpha=0.65;
+  ctx.textAlign='right'; ctx.textBaseline='alphabetic';
+  ctx.fillText(`MODULE ${IDX} / ${TOTAL}`, W-60, H-56);
+  ctx.textAlign='left';
+  ctx.fillText('DATASHINE', 60, H-56);
+  ctx.globalAlpha=1;
+
+  // corner accents
+  ctx.fillStyle = (LAYOUT==='A'||LAYOUT==='B') ? PAL.ink : AC;
+  ctx.fillRect(0, 0, 120, 12); ctx.fillRect(0, 0, 12, 120);
+  ctx.fillRect(W-120, H-12, 120, 12); ctx.fillRect(W-12, H-120, 12, 120);
+
+  ctx.restore();
+  drawFlash(ctx, flash);
+};
+window.__ready = true;
+</script>
+</body></html>

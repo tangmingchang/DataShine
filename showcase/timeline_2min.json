@@ -1,0 +1,181 @@
+{
+ "fps": 30,
+ "width": 1920,
+ "height": 1080,
+ "bpm": 120,
+ "total": 119.5,
+ "final": "DataShine演示视频-2min.mp4",
+ "palette": {
+  "paper": "#F7F5F0",
+  "ink": "#0A0A0A",
+  "accent": "#D4F542",
+  "inkSoft": "#3A3A38",
+  "line": "#D8D4CA"
+ },
+ "opening": {
+  "file": "opening.html",
+  "start": 0.0,
+  "dur": 6.0,
+  "frames": 180
+ },
+ "rounds": [
+  {
+   "k": 1,
+   "line1": "数据从哪来？",
+   "kw": "合规采集",
+   "seg": "segs/seg01.html",
+   "demo": "segs/demo01.html",
+   "t0": 0.3,
+   "speed": 2.5,
+   "accent": "#D4F542",
+   "layout": "A"
+  },
+  {
+   "k": 2,
+   "line1": "字段什么类型？",
+   "kw": "自动画像",
+   "seg": "segs/seg02.html",
+   "demo": "segs/demo02.html",
+   "t0": 0.4,
+   "speed": 2.5,
+   "accent": "#7FD8BE",
+   "layout": "B"
+  },
+  {
+   "k": 3,
+   "line1": "不知道用什么方法？",
+   "kw": "智能推荐",
+   "seg": "segs/seg03.html",
+   "demo": "segs/demo03.html",
+   "t0": 0.35,
+   "speed": 2.5,
+   "accent": "#F2C94C",
+   "layout": "C"
+  },
+  {
+   "k": 4,
+   "line1": "图表怎么画？",
+   "kw": "双引擎可视化",
+   "seg": "segs/seg04.html",
+   "demo": "segs/demo04.html",
+   "t0": 0.25,
+   "speed": 2.5,
+   "accent": "#EB5757",
+   "layout": "D"
+  },
+  {
+   "k": 5,
+   "line1": "想直接查数？",
+   "kw": "SQL 实验室",
+   "seg": "segs/seg05.html",
+   "demo": "segs/demo05.html",
+   "t0": 0.45,
+   "speed": 2.5,
+   "accent": "#8C6FE6",
+   "layout": "A"
+  },
+  {
+   "k": 6,
+   "line1": "要专业检验？",
+   "kw": "统计工作台",
+   "seg": "segs/seg06.html",
+   "demo": "segs/demo06.html",
+   "t0": 0.3,
+   "speed": 2.5,
+   "accent": "#D4F542",
+   "layout": "B"
+  },
+  {
+   "k": 7,
+   "line1": "报告谁来写？",
+   "kw": "AI 问答",
+   "seg": "segs/seg07.html",
+   "demo": "segs/demo07.html",
+   "t0": 0.4,
+   "speed": 2.5,
+   "accent": "#7FD8BE",
+   "layout": "C"
+  },
+  {
+   "k": 8,
+   "line1": "接入智能体？",
+   "kw": "MCP 生态",
+   "seg": "segs/seg08.html",
+   "demo": "segs/demo08.html",
+   "t0": 0.35,
+   "speed": 2.5,
+   "accent": "#F2C94C",
+   "layout": "D"
+  },
+  {
+   "k": 9,
+   "line1": "论文去哪找？",
+   "kw": "文献图谱",
+   "seg": "segs/seg09.html",
+   "demo": "segs/demo09.html",
+   "t0": 0.4,
+   "speed": 2.5,
+   "accent": "#EB5757",
+   "layout": "A"
+  },
+  {
+   "k": 10,
+   "line1": "为什么好看？",
+   "kw": "ATLAS 设计",
+   "seg": "segs/seg10.html",
+   "demo": "segs/demo10.html",
+   "t0": 0.3,
+   "speed": 2.5,
+   "accent": "#D4F542",
+   "layout": "B"
+  },
+  {
+   "k": 11,
+   "line1": "读不进文献？",
+   "kw": "沉浸阅读",
+   "seg": "segs/seg11.html",
+   "demo": "segs/demo11.html",
+   "t0": 0.4,
+   "speed": 2.5,
+   "accent": "#7FD8BE",
+   "layout": "C"
+  }
+ ],
+ "cardDur": 1.0,
+ "segDur": 2.0,
+ "demoDur": 6.5,
+ "demoSpeed": 1.7,
+ "tease": {
+  "file": "card.html",
+  "params": {
+   "l1": "还有更多？",
+   "kw": "不止这些",
+   "accent": "#D4F542",
+   "layout": "C",
+   "idx": "＋",
+   "total": "11"
+  },
+  "start": 110.5,
+  "dur": 1.0
+ },
+ "flash": {
+  "file": "flash.html",
+  "dur": 2.0,
+  "start": 111.5,
+  "items": [
+   "双引擎渲染",
+   "降级设计",
+   "DuckDB 只读",
+   "9 类检验",
+   "MCP × 9 工具",
+   "扫码授权",
+   "文献沉浸阅读",
+   "开源仓库"
+  ]
+ },
+ "ending": {
+  "file": "ending.html",
+  "start": 113.5,
+  "dur": 6.0
+ }
+}

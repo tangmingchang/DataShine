@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#F7F5F0}canvas{display:block}</style>
+<script src="../common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const seg = createSegment();
+window.DURATION = seg.duration;
+
+function miniBars(x,y,w,h,vals,t,startT){
+  vals.forEach((v,i)=>{
+    const p=clamp((t-startT-i*0.1)/0.25,0,1);
+    const bh=h*v*ease.outBack(p);
+    ctx.fillStyle= i===2? PAL.accent : PAL.ink;
+    ctx.fillRect(x+i*(w/vals.length)+8, y+h-bh, w/vals.length-16, bh);
+  });
+}
+function miniLine(x,y,w,h,pts,t,startT){
+  const n=clamp(Math.floor((t-startT)/0.12)+1,2,pts.length);
+  ctx.strokeStyle=PAL.ink; ctx.lineWidth=6; ctx.lineJoin='round'; ctx.beginPath();
+  for(let i=0;i<n;i++){
+    const px=x+pts[i][0]*w, py=y+h-pts[i][1]*h;
+    i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+  }
+  ctx.stroke();
+  const last=n-1;
+  ctx.fillStyle=PAL.accent; ctx.strokeStyle=PAL.ink; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.arc(x+pts[last][0]*w, y+h-pts[last][1]*h, 12, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+}
+
+function drawScene(ctx, t, u){
+  ctx.fillStyle = PAL.paper; ctx.fillRect(0,0,W,H);
+  drawGrid(ctx,{step:120,alpha:0.3});
+  drawCapsule(ctx, 60, 52, '04 · 可视化工坊 VISUALIZE', {bg:PAL.ink, fg:PAL.accent, size:24});
+
+  // engine segmented control
+  const engines=['SVG 前端','PYTHON 服务端'];
+  const active = t<1.5?0:1;
+  const ex=(W-2*280-16)/2, ey=110;
+  engines.forEach((e,i)=>{
+    const on=i===active;
+    ctx.fillStyle=on?PAL.ink:'#E8E5DC';
+    rr(ctx,ex+i*(280+16),ey,280,64,32); ctx.fill();
+    ctx.font=atlasFont(700,24); ctx.fillStyle=on?PAL.accent:PAL.inkSoft;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(e, ex+i*(280+16)+140, ey+34);
+  });
+  ctx.textAlign='left';
+
+  // left chart window (frontend SVG style)
+  const lx=140, ly=230;
+  drawWindow(ctx, lx, ly, 780, 700, '城市 GDP 对比', {bg:'#FFFFFF'});
+  miniBars(lx+90, ly+240, 600, 360, [0.45,0.7,0.55,1.0,0.62,0.35], t, 0.3);
+  // axis
+  ctx.strokeStyle=PAL.line; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(lx+90,ly+600); ctx.lineTo(lx+690,ly+600); ctx.stroke();
+  ctx.font=atlasFont(400,20); ctx.fillStyle=PAL.inkSoft;
+  ['沪','京','深','杭','蓉','汉'].forEach((c,i)=>ctx.fillText(c,lx+96+i*100,ly+632));
+
+  // right chart window (matplotlib style: white bg, serif ticks, title center)
+  const rx=1000, ry=230;
+  drawWindow(ctx, rx, ry, 780, 700, 'matplotlib · 增长趋势', {bg:'#FFFFFF'});
+  // matplotlib-ish frame
+  ctx.strokeStyle='#333'; ctx.lineWidth=1.5;
+  ctx.strokeRect(rx+120, ry+160, 560, 400);
+  ctx.font='italic 26px Georgia, serif'; ctx.fillStyle='#222';
+  ctx.textAlign='center';
+  ctx.fillText('Growth Curve', rx+400, ry+130);
+  ctx.textAlign='left';
+  const pts=[[0,0.1],[0.12,0.25],[0.25,0.2],[0.38,0.45],[0.5,0.6],[0.62,0.55],[0.75,0.8],[0.88,0.92],[1.0,1.0]];
+  miniLine(rx+120, ry+160, 560, 400, pts, t, 0.9);
+  ctx.font='italic 20px Georgia, serif'; ctx.fillStyle='#444';
+  for(let k=0;k<=4;k++){ ctx.fillText(String(k*40), rx+72, ry+560-k*100+6); }
+  ctx.fillText('季度', rx+380, ry+600);
+
+  // bottom chips
+  ['柱状图','折线图','散点图','饼图','热力图','雷达图'].forEach((c,i)=>{
+    const p=popAt(t,2.0+i*0.1,0.2);
+    if(p>0){ ctx.save(); ctx.translate(140+i*190, 960); ctx.scale(p,p);
+      drawCapsule(ctx,0,0,c,{bg:'#FFFFFF',fg:PAL.ink,size:22,padX:18,padY:10}); ctx.restore(); }
+  });
+  drawCountdown(ctx,u,seg.duration);
+  drawStamp(ctx,'DATASHINE · VISUALIZE',{size:20});
+}
+</script>
+<script src="seg_boot.js"></script>
+</body></html>

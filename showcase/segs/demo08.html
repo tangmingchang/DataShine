@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#0F0F0E}canvas{display:block}</style>
+<script src="../common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const seg = createSegment();
+window.DURATION = seg.duration;
+const AC = '#F2C94C';
+
+const PROMPT = '帮我分析 data 数据集：各主导产业的增速差异显著吗？出一张图。';
+
+const TOOLS = [
+  [3.6,  'list_datasets',   '→ data (1,246 行 · 22 字段)',      '"cols": ["主导产业","增速", …]'],
+  [5.4,  'profile_data',    '→ 类型/缺失/分布 ✓',               '"增速": 数值 · 缺失 0.4% · 右偏'],
+  [7.2,  'sql_query',       '→ GROUP BY 主导产业 AVG(增速)',    '{"数字": 6.30, "消费": 6.10}'],
+  [9.0,  'run_test',        '→ 方差分析 p = 0.012 **',          '{"F": 3.41, "p": 0.012}'],
+  [10.8, 'plot_chart',      '→ 分组箱线图 · 已保存',             '"engine": "mpl", "ok": true'],
+];
+const FINAL = '结论：主导产业对增速有显著影响（p=0.012**）。数字产业 6.3% 最高，箱线图已生成 → growth_box.png';
+
+const cursorPts = [
+  [0.4, 960, 540],
+  [12.6, 960, 300, 0],
+];
+
+function drawScene(ctx, t, u){
+  ctx.fillStyle = '#0F0F0E'; ctx.fillRect(0,0,W,H);
+  drawCapsule(ctx, 60, 52, '08 · MCP 生态 AGENT · 实机演示', {bg:AC, fg:PAL.ink, size:24});
+  drawCapsule(ctx, 1590, 52, 'Cline / Cursor · MCP 已连接', {bg:'#1E1E1B', fg:AC, size:20, padX:14, padY:8});
+  // status line
+  ctx.font=monoFont(20,700); ctx.fillStyle='#7A7768';
+  ctx.fillText('● gateway:8100/mcp  ·  9 tools  ·  stdio+http', 70, 118);
+
+  const bx=110, by=150, bw=1700, bh=780;
+  drawWindow(ctx, bx, by, bw, bh, 'Cline · 智能体工作台', {bg:'#131312', dark:true});
+
+  // user prompt
+  const pp = popAt(t, 0.5, 0.25);
+  if(pp>0){
+    ctx.save(); ctx.globalAlpha=Math.min(1,pp);
+    ctx.font=atlasFont(700,26); ctx.fillStyle=AC;
+    ctx.fillText('你 ›', bx+50, by+120);
+    const s = typed(PROMPT, t-0.6, 26);
+    ctx.font=atlasFont(600,26); ctx.fillStyle='#E8E6DE';
+    ctx.fillText(s + (t<3.2&&Math.floor(t*6)%2===0?'▌':''), bx+130, by+120);
+    ctx.restore();
+  }
+
+  // tool call log
+  TOOLS.forEach((tool,i)=>{
+    const [tt, name, res, json] = tool;
+    if(t < tt) return;
+    const p = popAt(t, tt, 0.25);
+    const yy = by+200+i*96;
+    ctx.save(); ctx.globalAlpha=Math.min(1,p);
+    // tool line
+    ctx.font=monoFont(23,700); ctx.fillStyle='#7FD8BE';
+    ctx.fillText('⚙ tool_call', bx+50, yy);
+    ctx.font=monoFont(23); ctx.fillStyle='#F2C94C';
+    ctx.fillText('mcp__datashine__'+name, bx+210, yy);
+    // spinner→check
+    const done = t > tt+1.3;
+    ctx.beginPath(); ctx.arc(bx+1240, yy-8, 13, 0, Math.PI*2);
+    ctx.fillStyle= done? '#7FD8BE':'#3A3A36'; ctx.fill();
+    if(done){
+      ctx.strokeStyle='#0F0F0E'; ctx.lineWidth=3; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(bx+1234,yy-8); ctx.lineTo(bx+1239,yy-3); ctx.lineTo(bx+1247,yy-14); ctx.stroke();
+    } else {
+      const a0 = t*8;
+      ctx.beginPath(); ctx.arc(bx+1240, yy-8, 7, a0, a0+1.6);
+      ctx.strokeStyle='#0F0F0E'; ctx.lineWidth=3; ctx.stroke();
+    }
+    ctx.font=monoFont(21); ctx.fillStyle='#E8E6DE';
+    ctx.fillText(res, bx+60, yy+40);
+    // json snippet
+    if(done){
+      ctx.font=monoFont(19); ctx.fillStyle='#8A8778';
+      const js = typed(json, t-tt-1.4, 40);
+      ctx.fillText(js, bx+1290, yy-2);
+    }
+    ctx.restore();
+  });
+
+  // final answer card
+  const fa = popAt(t, 11.6, 0.3);
+  if(fa>0){
+    ctx.save(); ctx.translate(bx+50, by+700); ctx.scale(fa,fa);
+    rr(ctx,0,0,bw-100,80,12); ctx.fillStyle='#1B1B18'; ctx.fill();
+    ctx.strokeStyle='#3A3A36'; ctx.lineWidth=2; rr(ctx,0,0,bw-100,80,12); ctx.stroke();
+    ctx.font=atlasFont(700,22); ctx.fillStyle=AC;
+    ctx.fillText('DataShine ›', 24, 34);
+    ctx.font=atlasFont(600,22); ctx.fillStyle='#E8E6DE';
+    const s = typed(FINAL, t-11.8, 34);
+    ctx.fillText(s, 150, 34);
+    if(t>12.6){
+      ctx.font=monoFont(19); ctx.fillStyle='#7FD8BE';
+      ctx.fillText('✓ 5 次工具调用 · 全流程自动完成', 150, 62);
+    }
+    ctx.restore();
+  }
+
+  const cur = cursorAt(t, cursorPts);
+  drawCursor(ctx, cur);
+  drawCountdown(ctx,u,seg.duration);
+  drawStamp(ctx,'DATASHINE · MCP · LIVE',{color:'#F7F5F0',size:20});
+}
+</script>
+<script src="demo_boot.js"></script>
+</body></html>

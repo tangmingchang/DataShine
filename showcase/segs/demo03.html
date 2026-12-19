@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#F7F5F0}canvas{display:block}</style>
+<script src="../common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const seg = createSegment();
+window.DURATION = seg.duration;
+const AC = '#F2C94C';
+
+const METHODS = [
+  ['单因素方差分析', 92, '分组≥3 · 数值型因变量', '#5A6B12'],
+  ['独立样本 t 检验', 87, '两组对比 · 正态性 ✓', '#1F5F4D'],
+  ['卡方检验', 71, '分类 × 分类', '#7A4A00'],
+  ['Pearson 相关', 66, '两连续变量', '#5F3A3A'],
+];
+const CHARTS = [
+  ['分组柱状图', 95],
+  ['分组箱线图', 88],
+  ['折线趋势图', 74],
+  ['热力图', 62],
+];
+
+const cursorPts = [
+  [0.4, 960, 540],
+  [1.5, 1135, 251, 1],   // 生成推荐
+  [10.4, 400, 416, 1],   // pick 方差分析 card
+];
+
+function drawScene(ctx, t, u){
+  ctx.fillStyle = PAL.paper; ctx.fillRect(0,0,W,H);
+  drawGrid(ctx,{step:120,alpha:0.3});
+  drawCapsule(ctx, 60, 52, '03 · 智能推荐 RECOMMEND · 实机演示', {bg:PAL.ink, fg:AC, size:24});
+  drawStepBar(ctx, 0, 52, ['读画像','匹配方法','给理由'], t<1.5?0:(t<10?1:2), {accent:AC, right:1860});
+
+  const bx=130, by=150, bw=1180, bh=780;
+  drawWindow(ctx, bx, by, bw, bh, '智能推荐 · weibo_hot_2026', {bg:'#FFFFFF'});
+  // dataset chip + button
+  drawCapsule(ctx, bx+50, by+80, '数据集：weibo_hot_2026 · 主导产业 × 增速', {bg:'#F0EEE7',fg:PAL.ink,size:21,padX:16,padY:9});
+  rr(ctx, bx+bw-300, by+72, 250, 58, 29); ctx.fillStyle = t<1.5?PAL.ink:'#E9E6DD'; ctx.fill();
+  ctx.font=atlasFont(800,24); ctx.fillStyle=t<1.5?PAL.paper:PAL.inkSoft; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(t<1.5?'生成推荐':'分析中…', bx+bw-175, by+102); ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+
+  // method ranking list
+  ctx.font=atlasFont(800,26); ctx.fillStyle=PAL.ink; ctx.fillText('分析方法 · 按匹配度排序', bx+50, by+190);
+  METHODS.forEach((m,i)=>{
+    const hit = 2.0 + i*0.7;
+    const p = popAt(t, hit, 0.28);
+    if(p<=0) return;
+    const sel = t>10.4 && i===0;
+    ctx.save(); ctx.globalAlpha=Math.min(1,p);
+    ctx.translate(bx+50, by+210+i*100);
+    rr(ctx,0,0,1080,92,14);
+    ctx.fillStyle = sel?PAL.ink:'#FAF8F3'; ctx.fill();
+    if(sel){ ctx.strokeStyle=AC; ctx.lineWidth=5; rr(ctx,0,0,1080,92,14); ctx.stroke(); }
+    // rank
+    ctx.font=atlasFont(900,34); ctx.fillStyle= sel?AC:'#C9C5B8';
+    ctx.fillText(String(i+1), 30, 62);
+    ctx.font=atlasFont(800,26); ctx.fillStyle= sel?PAL.paper:PAL.ink;
+    ctx.fillText(m[0], 84, 38);
+    ctx.font=atlasFont(500,19); ctx.fillStyle= sel?'#B9B5A8':'#9B978B';
+    ctx.fillText(m[2], 84, 72);
+    // score bar
+    const sc = clamp((t-hit-0.1)/0.8, 0, 1)*m[1];
+    rr(ctx, 780, 34, 240, 16, 8); ctx.fillStyle='#E9E6DD'; ctx.fill();
+    if(sc>0){ rr(ctx,780,34,240*sc/100,16,8); ctx.fillStyle = sel?AC:m[3]; ctx.fill(); }
+    ctx.font=atlasFont(900,26); ctx.fillStyle= sel?AC:PAL.ink;
+    ctx.fillText(`${Math.round(sc)}%`, 1040, 50);
+    ctx.restore();
+  });
+
+  // chart suggestions row
+  ctx.font=atlasFont(800,26); ctx.fillStyle=PAL.ink; ctx.fillText('图表建议', bx+50, by+635);
+  CHARTS.forEach((c,i)=>{
+    const hit = 5.8+i*0.5;
+    const p = popAt(t, hit, 0.26);
+    if(p<=0) return;
+    ctx.save(); ctx.globalAlpha=Math.min(1,p);
+    ctx.translate(bx+50+i*280, by+660);
+    rr(ctx,0,0,250,110,12); ctx.fillStyle='#FAF8F3'; ctx.fill();
+    ctx.strokeStyle=PAL.line; ctx.lineWidth=2; rr(ctx,0,0,250,110,12); ctx.stroke();
+    // mini preview
+    const vals=[4,7,5,9,6,10,8];
+    miniBars(ctx, 20, 12, 130, 62, vals, {color:PAL.inkSoft, prog:clamp((t-hit)/1.0,0,1)});
+    ctx.font=atlasFont(700,20); ctx.fillStyle=PAL.ink; ctx.fillText(c[0], 20, 96);
+    ctx.font=atlasFont(900,22); ctx.fillStyle='#8A8778'; ctx.fillText(c[1]+'%', 190, 96);
+    ctx.restore();
+  });
+
+  // expand card: 推荐理由 (after pick)
+  const xp = popAt(t, 10.6, 0.3);
+  if(xp>0){
+    ctx.save(); ctx.translate(1360, 200); ctx.scale(xp,xp);
+    drawWindow(ctx, 0, 0, 440, 420, '推荐理由', {bg:'#FFFFFF'});
+    const reasons = ['✓ 分组变量为分类（5 组）','✓ 因变量增速为数值','✓ 各组样本量 ≥ 3','✓ Levene 方差齐性通过'];
+    reasons.forEach((r,i)=>{
+      ctx.font=atlasFont(600,21); ctx.fillStyle=PAL.ink;
+      const s = typed(r, t-10.8-i*0.4, 22);
+      ctx.fillText(s, 34, 100+i*54);
+    });
+    drawCapsule(ctx, 34, 330, '一键跳转统计工作台 →', {bg:AC,fg:PAL.ink,size:21,padX:16,padY:10});
+    ctx.restore();
+  }
+
+  const cur = cursorAt(t, cursorPts);
+  drawCursor(ctx, cur);
+  drawCountdown(ctx,u,seg.duration);
+  drawStamp(ctx,'DATASHINE · RECOMMEND · LIVE',{size:20});
+}
+</script>
+<script src="demo_boot.js"></script>
+</body></html>

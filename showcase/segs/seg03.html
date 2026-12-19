@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#0A0A0A}canvas{display:block}</style>
+<script src="../common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const seg = createSegment();
+window.DURATION = seg.duration;
+
+function drawScene(ctx, t, u){
+  ctx.fillStyle = PAL.ink; ctx.fillRect(0,0,W,H);
+  // dark grid
+  ctx.save(); ctx.globalAlpha=0.12; ctx.strokeStyle='#F7F5F0'; ctx.lineWidth=1;
+  for(let gx=0;gx<=W;gx+=120){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke();}
+  for(let gy=0;gy<=H;gy+=120){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();}
+  ctx.restore();
+  drawCapsule(ctx, 60, 52, '03 · 智能推荐 RECOMMEND', {bg:PAL.accent, fg:PAL.ink, size:24});
+
+  // left: data profile card
+  const px=130, py=210;
+  drawWindow(ctx, px, py, 460, 620, '当前数据画像', {bg:'#161614', dark:true});
+  const feats=[['数值列','3'],['类别列','2'],['样本','8 行'],['时间列','无']];
+  feats.forEach((f,i)=>{
+    const ap=clamp((t-0.3-i*0.15)/0.15,0,1);
+    ctx.globalAlpha=ap;
+    ctx.fillStyle='#222220'; rr(ctx,px+30,py+110+i*130,400,106,12); ctx.fill();
+    ctx.font=atlasFont(700,26); ctx.fillStyle='#F7F5F0'; ctx.textBaseline='middle';
+    ctx.fillText(f[0],px+60,py+140+i*130);
+    ctx.font=monoFont(30,700); ctx.fillStyle=PAL.accent;
+    ctx.fillText(f[1],px+320,py+140+i*130);
+    ctx.font=atlasFont(400,20); ctx.fillStyle='#9A988E';
+    ctx.fillText(['t 检验可用','分组可用','正态近似','可补时间序列'][i], px+60, py+180+i*130);
+    ctx.globalAlpha=1;
+  });
+
+  // arrow: data -> recommendations
+  const arrP = clamp((t-1.0)/0.4,0,1);
+  if(arrP>0){
+    ctx.save(); ctx.globalAlpha=0.9;
+    const ax0=620, ax1=730;
+    ctx.strokeStyle=PAL.accent; ctx.lineWidth=8; ctx.setLineDash([26,14]);
+    ctx.lineDashOffset = -t*160;
+    ctx.beginPath(); ctx.moveTo(ax0,520); ctx.lineTo(ax0+(ax1-ax0)*ease.outCubic(arrP),520); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    const tip=ax0+(ax1-ax0)*ease.outCubic(arrP);
+    ctx.moveTo(tip,500); ctx.lineTo(tip+26,520); ctx.lineTo(tip,540); ctx.closePath();
+    ctx.fillStyle=PAL.accent; ctx.fill();
+    ctx.restore();
+  }
+
+  // right: recommendation cards popping
+  const recs=[
+    ['方法','独立样本 t 检验','比较两组均值差异',96],
+    ['图表','分组柱状图','类别 × 数值 最适',91],
+    ['方法','Pearson 相关','两数值列线性关系',87],
+    ['图表','热力图','多变量相关矩阵',74]
+  ];
+  recs.forEach((r,i)=>{
+    const hit=1.1+i*0.28;
+    const p=popAt(t,hit,0.3);
+    if(p<=0) return;
+    const rx=800, ry=190+i*170;
+    ctx.save(); ctx.translate(rx+(1-p)*60, ry); ctx.scale(p,p); ctx.globalAlpha=Math.min(1,p*1.2);
+    drawWindow(ctx,0,0,1000,140,r[0]+' 推荐',{bg:'#161614',dark:true});
+    ctx.font=atlasFont('900',34); ctx.fillStyle='#F7F5F0'; ctx.textAlign='left'; ctx.textBaseline='middle';
+    ctx.fillText(r[1],40,78);
+    ctx.font=atlasFont(400,22); ctx.fillStyle='#9A988E';
+    ctx.fillText(r[2],420,78);
+    // match score bar
+    const bw2=300, s=r[3]/100;
+    ctx.fillStyle='#2C2C28'; rr(ctx,640,62,bw2,30,15); ctx.fill();
+    ctx.fillStyle=PAL.accent; rr(ctx,640,62,bw2*s,30,15); ctx.fill();
+    ctx.font=monoFont(24,700); ctx.fillStyle='#F7F5F0';
+    ctx.fillText(r[3]+'%',660,77);
+    ctx.restore(); ctx.globalAlpha=1; ctx.textAlign='left';
+  });
+
+  // footer note
+  const fp=popAt(t,2.3,0.3);
+  if(fp>0){
+    ctx.save(); ctx.globalAlpha=fp*0.85;
+    ctx.font=atlasFont(700,24); ctx.fillStyle='#9A988E'; ctx.textAlign='left';
+    ctx.fillText('规则引擎 + LLM 双路点评，排序理由随卡返回', 800, 900);
+    ctx.restore();
+  }
+  drawCountdown(ctx,u,seg.duration);
+  drawStamp(ctx,'DATASHINE · RECOMMEND',{color:'#F7F5F0',size:20});
+}
+</script>
+<script src="seg_boot.js"></script>
+</body></html>

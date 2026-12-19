@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#0F0F0E}canvas{display:block}</style>
+<script src="../common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const seg = createSegment();
+window.DURATION = seg.duration;
+
+const SQL1 =
+`SELECT 主导产业,
+       AVG(增速) AS 平均增速
+FROM   data
+WHERE  增速 > 3
+GROUP BY 主导产业`;
+
+const SQL2 = `\nORDER BY 平均增速 DESC;`;
+
+const RESULT1 = [
+  ['数字','6.30%'],
+  ['科技','5.20%'],
+  ['制造','6.00%'],
+  ['消费','6.10%'],
+  ['金融','5.00%'],
+  ['文娱','4.40%'],
+];
+const RESULT2 = [
+  ['数字','6.30%'],
+  ['制造','6.00%'],
+  ['消费','6.10%'],
+  ['科技','5.20%'],
+  ['金融','5.00%'],
+  ['文娱','4.40%'],
+];
+// note: sorted correctly 数字 6.3 > 消费 6.1 > 制造 6.0 > 科技 5.2 > 金融 5.0 > 文娱 4.4
+const SORTED = [['数字','6.30%'],['消费','6.10%'],['制造','6.00%'],['科技','5.20%'],['金融','5.00%'],['文娱','4.40%']];
+
+const cursorPts = [
+  [0.4, 960, 540],
+  [4.6, 1080, 245, 1],   // click 运行 (Ctrl+Enter)
+  [6.4, 620, 570, 1],    // click end of SQL to edit
+  [10.2, 1080, 245, 1],  // run again
+];
+
+function sqlText(t){
+  const cps = 30;
+  const part1 = SQL1.slice(0, clamp(Math.floor(t*cps),0,SQL1.length));
+  let part2 = '';
+  if(t > 6.4){   // first run happened, now add ORDER BY and re-run
+    part2 = SQL2.slice(0, clamp(Math.floor((t-6.4)*30),0,SQL2.length));
+  }
+  return [part1, part2];
+}
+
+function drawScene(ctx, t, u){
+  ctx.fillStyle = '#0F0F0E'; ctx.fillRect(0,0,W,H);
+  drawCapsule(ctx, 60, 52, '05 · SQL 实验室 QUERY · 实机演示', {bg:'#D4F542', fg:PAL.ink, size:24});
+  drawStepBar(ctx, 0, 52, ['写 SQL','只读校验','运行','保存视图'], t<4.6?0:(t<6.4?1:(t<10.2?2:3)), {accent:'#D4F542', right:1860});
+
+  const bx=120, by=150, bw=960, bh=760;
+  drawWindow(ctx, bx, by, bw, bh, 'SQL 实验室 · DuckDB 只读连接', {bg:'#131312', dark:true});
+  // line numbers + sql
+  const [p1,p2] = sqlText(t);
+  const full = (p1+p2).split('\n');
+  const fullSQL = (SQL1+SQL2).split('\n');
+  full.forEach((ln,i)=>{
+    if(!ln && i>=fullSQL.length) return;
+    ctx.font = monoFont(26,400);
+    ctx.fillStyle='#6B6963'; ctx.textAlign='right';
+    ctx.fillText(String(i+1), bx+44, by+120+i*62);
+    ctx.textAlign='left';
+    let color='#E8E6DE';
+    if(/^SELECT|FROM|WHERE|ORDER BY|GROUP BY/.test(ln)) color='#7FD8BE';
+    if(/AVG|AS/.test(ln)) color='#F2C94C';
+    ctx.fillStyle=color;
+    ctx.fillText(ln, bx+80, by+120+i*62);
+  });
+  // caret
+  const allDone = (p1+p2).length >= SQL1.length+SQL2.length;
+  if(!allDone && Math.floor(t*8)%2===0){
+    const lastIdx = full.length-1;
+    const w = ctx.measureText(full[lastIdx]||'').width;
+    ctx.fillStyle='#D4F542';
+    ctx.fillRect(bx+84+w, by+120+lastIdx*62-20, 12, 26);
+  }
+  // run chip
+  const rp = popAt(t, 4.0, 0.22);
+  if(rp>0){
+    ctx.save(); ctx.translate(bx+bw-230, by+64); ctx.scale(rp,rp);
+    const running = (t>4.6&&t<4.9)||(t>10.2&&t<10.5);
+    rr(ctx,0,0,190,52,26); ctx.fillStyle=running?'#7FD8BE':'#D4F542'; ctx.fill();
+    ctx.font=atlasFont(800,20); ctx.fillStyle=PAL.ink; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(running?'运行中…':'▶ 运行', 95, 27);
+    ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+    ctx.restore();
+  }
+  // guard strip
+  const guards=[['只读', '#7FD8BE'],['单语句','#7FD8BE'],['看门狗 30s','#F2C94C']];
+  guards.forEach((g,i)=>{
+    ctx.font=monoFont(18,700); ctx.fillStyle=g[1];
+    ctx.fillText(g[0], bx+20+i*150, by+bh-34);
+  });
+
+  // result window
+  const rx=1130, ry=150, rw=690, rh=500;
+  drawWindow(ctx, rx, ry, rw, rh, '查询结果', {bg:'#131312', dark:true});
+  const secondRun = t>=10.2;
+  const rows = secondRun? SORTED : RESULT1;
+  const runT = secondRun? 10.3 : 4.7;
+  const nR = clamp(Math.floor((t-runT)/0.12)+1, 0, rows.length+1);
+  // header
+  ctx.font=monoFont(22,700); ctx.fillStyle='#D4F542';
+  ctx.fillText('主导产业', rx+50, ry+110);
+  ctx.fillText('平均增速', rx+330, ry+110);
+  ctx.strokeStyle='#26251F'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(rx+40,ry+128); ctx.lineTo(rx+rw-40,ry+128); ctx.stroke();
+  for(let i=0;i<Math.min(nR,rows.length);i++){
+    const ap=clamp((t-runT-i*0.12)/0.1,0,1);
+    ctx.globalAlpha=ap;
+    const yy=ry+170+i*54;
+    if(secondRun){
+      // highlight moved rows
+      ctx.fillStyle= rows[i][0]!=='数字' ? 'rgba(212,245,66,0.10)':'rgba(212,245,66,0.18)';
+      ctx.fillRect(rx+40,yy-10,rw-80,44);
+    }
+    ctx.font=monoFont(23); ctx.fillStyle='#E8E6DE';
+    ctx.fillText(rows[i][0], rx+50, yy);
+    ctx.fillStyle= rows[i][1].startsWith('6.3')?'#7FD8BE':'#E8E6DE';
+    ctx.fillText(rows[i][1], rx+330, yy);
+    ctx.globalAlpha=1;
+  }
+  if(t>runT+rows.length*0.12+0.3){
+    ctx.font=monoFont(19); ctx.fillStyle='#9A988E';
+    ctx.fillText(`${rows.length} 行 · ${secondRun?'9.8':'12.4'} ms · 只读已强制`, rx+40, ry+468);
+  }
+
+  // second-run banner
+  if(secondRun){
+    const bp=popAt(t,10.5,0.28);
+    ctx.save(); ctx.translate(rx, ry+540); ctx.scale(bp,bp);
+    drawCapsule(ctx,0,0,'✓ ORDER BY 生效 · 已按平均增速降序',{bg:'#7FD8BE',fg:PAL.ink,size:22,padX:18,padY:11});
+    ctx.restore();
+  }
+
+  // saved view card
+  const sp=popAt(t, 11.4, 0.3);
+  if(sp>0){
+    ctx.save(); ctx.translate(rx, 660); ctx.scale(sp,sp);
+    drawWindow(ctx, 0, 0, 690, 250, '视图已保存', {bg:'#131312', dark:true});
+    ctx.font=monoFont(26,700); ctx.fillStyle='#D4F542';
+    ctx.fillText('growth_view', 44, 120);
+    ctx.font=atlasFont(600,21); ctx.fillStyle='#9A988E';
+    ctx.fillText('SQL 沉淀为可复用视图 · 团队共享', 44, 180);
+    ctx.restore();
+  }
+
+  // chips right — laid out in one bottom row (previously all stacked at one spot)
+  const chips=[['DuckDB 列存 · 毫秒级','#7FD8BE'],['语法校验 · 拦截写操作','#F2C94C'],['超时熔断 · 30s','#EB5757']];
+  chips.forEach((c,i)=>{
+    const p=popAt(t, 5.6+i*0.25, 0.25);
+    if(p>0){ ctx.save(); ctx.translate(1130+i*270, 950); ctx.scale(p,p);
+      drawCapsule(ctx,0,0,c[0],{bg:c[1],fg:PAL.ink,size:20,padX:14,padY:8}); ctx.restore(); }
+  });
+
+  const cur = cursorAt(t, cursorPts);
+  drawCursor(ctx, cur);
+  drawCountdown(ctx,u,seg.duration);
+  drawStamp(ctx,'DATASHINE · QUERY · LIVE',{color:'#F7F5F0',size:20});
+}
+</script>
+<script src="demo_boot.js"></script>
+</body></html>

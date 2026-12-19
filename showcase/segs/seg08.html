@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#0A0A0A}canvas{display:block}</style>
+<script src="../common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const seg = createSegment();
+window.DURATION = seg.duration;
+
+const TOOLS = ['analyze_csv','recommend_charts','generate_report','ask_data_question','render_chart','run_sql','run_stat_test','get_web_content','weibo_plan'];
+const clients=[{name:'Cline',x:330,y:250},{name:'Cursor',x:1590,y:250},{name:'Claude',x:330,y:830},{name:'Web UI',x:1590,y:830}];
+
+function drawScene(ctx, t, u){
+  ctx.fillStyle = PAL.ink; ctx.fillRect(0,0,W,H);
+  ctx.save(); ctx.globalAlpha=0.10; ctx.strokeStyle='#F7F5F0';
+  for(let gx=0;gx<=W;gx+=120){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke();}
+  for(let gy=0;gy<=H;gy+=120){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();}
+  ctx.restore();
+  drawCapsule(ctx, 60, 52, '08 · MCP 生态 AGENT', {bg:PAL.accent, fg:PAL.ink, size:24});
+
+  const cx=960, cy=560, R=300;
+  // center hub
+  const hp = popAt(t, 0.1, 0.35);
+  if(hp>0){
+    ctx.save(); ctx.translate(cx,cy); ctx.scale(hp,hp);
+    ctx.beginPath(); ctx.arc(0,0,130,0,Math.PI*2);
+    ctx.fillStyle=PAL.accent; ctx.fill();
+    ctx.lineWidth=4; ctx.strokeStyle='#F7F5F0'; ctx.stroke();
+    ctx.font=atlasFont('900',44); ctx.fillStyle=PAL.ink; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('DataShine', 0, -12);
+    ctx.font=monoFont(18,700);
+    ctx.fillText('MCP · 9 tools', 0, 34);
+    ctx.restore(); ctx.textAlign='left';
+  }
+  // orbit ring
+  ctx.save(); ctx.globalAlpha=0.35; ctx.strokeStyle='#4A4A46'; ctx.lineWidth=2; ctx.setLineDash([8,10]);
+  ctx.lineDashOffset = -t*60;
+  ctx.beginPath(); ctx.arc(cx,cy,R+60,0,Math.PI*2); ctx.stroke();
+  ctx.restore();
+
+  // tool nodes around circle
+  TOOLS.forEach((tool,i)=>{
+    const ang = -Math.PI/2 + i*(Math.PI*2/TOOLS.length);
+    const nx = cx+Math.cos(ang)*(R+60), ny = cy+Math.sin(ang)*(R+60)*0.82;
+    const hit = 0.5+i*0.14;
+    const p = popAt(t, hit, 0.3);
+    if(p<=0) return;
+    // link line grows
+    const lp = clamp((t-hit)/0.15,0,1);
+    ctx.strokeStyle= i%3===0 ? PAL.accent : '#5A5A54';
+    ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(cx+Math.cos(ang)*132, cy+Math.sin(ang)*108);
+    ctx.lineTo(lerp(cx+Math.cos(ang)*132,nx,lp), lerp(cy+Math.sin(ang)*108,ny,lp));
+    ctx.stroke();
+    // node
+    ctx.save(); ctx.translate(nx,ny); ctx.scale(p,p);
+    const wnode = Math.max(150, tool.length*11+30);
+    rr(ctx,-wnode/2,-26,wnode,52,26);
+    ctx.fillStyle= i===5||i===6 ? PAL.accent : '#1E1E1C';
+    ctx.fill();
+    ctx.strokeStyle='#6A6A62'; ctx.lineWidth=1.5; rr(ctx,-wnode/2,-26,wnode,52,26); ctx.stroke();
+    ctx.font=monoFont(20,700);
+    ctx.fillStyle= i===5||i===6 ? PAL.ink : '#EDEBE4';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(tool,0,1);
+    ctx.restore(); ctx.textAlign='left';
+  });
+
+  // client chips corners
+  clients.forEach((c,i)=>{
+    const p=popAt(t, 1.8+i*0.12, 0.25);
+    if(p>0){ ctx.save(); ctx.translate(c.x,c.y); ctx.scale(p,p);
+      drawCapsule(ctx,0,0,c.name+' 接入',{bg:'#1E1E1C',fg:'#EDEBE4',size:22,padX:18,padY:10,align:'center'});
+      ctx.strokeStyle='#55534D'; ctx.lineWidth=1.5;
+      const bx3=c.name==='Cline'||c.name==='Claude'? 90:-90;
+      ctx.beginPath(); ctx.moveTo(bx3, c.y>560?-40:40); ctx.quadraticCurveTo(bx3*0.5, (c.y-560)*0.3, bx3*0.3, (560-c.y)*0.12+(c.y>560?180:-180)); ctx.stroke();
+      ctx.restore(); }
+  });
+
+  drawCountdown(ctx,u,seg.duration,{color:'#F7F5F0'});
+  drawStamp(ctx,'DATASHINE · MCP',{color:'#F7F5F0',size:20});
+}
+</script>
+<script src="seg_boot.js"></script>
+</body></html>

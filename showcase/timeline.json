@@ -1,0 +1,47 @@
+{
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "bpm": 120,
+  "total": 57.0,
+  "palette": {
+    "paper": "#F7F5F0",
+    "ink": "#0A0A0A",
+    "accent": "#D4F542",
+    "inkSoft": "#3A3A38",
+    "line": "#D8D4CA"
+  },
+  "opening": { "file": "opening.html", "start": 0.0, "dur": 8.0, "frames": 240 },
+  "rounds": [
+    { "k": 1,  "line1": "数据从哪来？",      "kw": "合规采集",    "seg": "segs/seg01.html", "t0": 0.30, "speed": 1.35, "accent": "#D4F542", "layout": "A" },
+    { "k": 2,  "line1": "字段什么类型？",    "kw": "自动画像",    "seg": "segs/seg02.html", "t0": 0.40, "speed": 1.40, "accent": "#7FD8BE", "layout": "B" },
+    { "k": 3,  "line1": "不知道用什么方法？", "kw": "智能推荐",   "seg": "segs/seg03.html", "t0": 0.35, "speed": 1.40, "accent": "#F2C94C", "layout": "C" },
+    { "k": 4,  "line1": "图表怎么画？",      "kw": "双引擎可视化", "seg": "segs/seg04.html", "t0": 0.25, "speed": 1.30, "accent": "#EB5757", "layout": "D" },
+    { "k": 5,  "line1": "想直接查数？",      "kw": "SQL 实验室",  "seg": "segs/seg05.html", "t0": 0.45, "speed": 1.35, "accent": "#8C6FE6", "layout": "A" },
+    { "k": 6,  "line1": "要专业检验？",      "kw": "统计工作台",  "seg": "segs/seg06.html", "t0": 0.30, "speed": 1.30, "accent": "#D4F542", "layout": "B" },
+    { "k": 7,  "line1": "报告谁来写？",      "kw": "AI 问答",    "seg": "segs/seg07.html", "t0": 0.40, "speed": 1.35, "accent": "#7FD8BE", "layout": "C" },
+    { "k": 8,  "line1": "接入智能体？",      "kw": "MCP 生态",   "seg": "segs/seg08.html", "t0": 0.35, "speed": 1.30, "accent": "#F2C94C", "layout": "D" },
+    { "k": 9,  "line1": "论文去哪找？",      "kw": "文献图谱",    "seg": "segs/seg09.html", "t0": 0.40, "speed": 1.40, "accent": "#EB5757", "layout": "A" },
+    { "k": 10, "line1": "为什么好看？",      "kw": "ATLAS 设计", "seg": "segs/seg10.html", "t0": 0.30, "speed": 1.25, "accent": "#D4F542", "layout": "B" }
+  ],
+  "tease":    { "file": "card.html", "params": { "l1": "还有更多？", "kw": "不止这些", "accent": "#D4F542", "layout": "C", "idx": "＋", "total": "10" }, "start": 48.0, "dur": 1.0 },
+  "flash":    { "file": "flash.html", "dur": 2.0, "items": [
+      "双引擎渲染", "降级设计", "DuckDB 只读", "9 类检验",
+      "MCP × 9 工具", "扫码授权", "10 篇论文", "开源仓库"
+  ] },
+  "ending":   { "file": "ending.html", "start": 51.0, "dur": 6.0 },
+  "narration": [
+    { "id": "open",  "text": "DataShine。数据分析全流程智能体平台。从采集到报告，一条流水线贯通到底。", "at": 0.6, "voice": "Huihui" },
+    { "id": "r01", "text": "合规采集。公开网页一键抓取，微博扫码授权。", "at": 9.0 },
+    { "id": "r02", "text": "数据画像。类型、缺失、分布，一目了然。", "at": 13.0 },
+    { "id": "r03", "text": "智能推荐。分析方法与图表，自动匹配你的数据。", "at": 17.0 },
+    { "id": "r04", "text": "可视化工坊。SVG 与 matplotlib 双引擎。", "at": 21.0 },
+    { "id": "r05", "text": "SQL 实验室。DuckDB 只读查询，看门狗守护。", "at": 25.0 },
+    { "id": "r06", "text": "统计工作台。九类检验，显著性、效应量、置信区间一次给出。", "at": 29.0 },
+    { "id": "r07", "text": "AI 问答。DeepSeek 驱动，断网自动降级规则引擎。", "at": 33.0 },
+    { "id": "r08", "text": "MCP 生态。九个工具，接入 Cline 与 Cursor。", "at": 37.0 },
+    { "id": "r09", "text": "文献图谱。十篇前沿论文，离线研读。", "at": 41.0 },
+    { "id": "r10", "text": "编辑年鉴设计语言。纸白、墨黑与荧光黄绿。", "at": 45.0 },
+    { "id": "end", "text": "DataShine，让数据发光。", "at": 51.8 }
+  ]
+}

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#F7F5F0}canvas{display:block}</style>
+<script src="../common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const seg = createSegment();
+window.DURATION = seg.duration;
+const AC = '#EB5757';
+
+const PAPERS = [
+  ['Agent-as-a-Judge: 用智能体评估智能体', 'ACL 2025', '引用 214'],
+  ['MCP：模型上下文协议白皮书', 'Anthropic', '协议 v2'],
+  ['SWE-bench Verified', 'ICLR 2025', '引用 892'],
+  ['DeepSeek-R1 推理增强', 'arXiv 2501', '引用 1.3k'],
+  ['ToolFormer', 'NeurIPS 2024', '引用 451'],
+];
+
+const GRAPH_NODES = [
+  [0.50, 0.42, 'A'], [0.30, 0.30, 'B'], [0.70, 0.28, 'C'],
+  [0.26, 0.62, 'D'], [0.74, 0.60, 'E'], [0.44, 0.78, 'F'], [0.60, 0.76, 'G'],
+];
+const EDGES = [[0,1],[0,2],[1,3],[2,4],[0,3],[0,4],[3,5],[4,6],[5,6],[1,2]];
+
+const cursorPts = [
+  [0.4, 960, 540],
+  [1.6, 460, 420, 1],    // focus search
+  [3.2, 400, 370, 1],    // click paper 1
+  [11.4, 960, 860, 0],
+];
+
+function drawScene(ctx, t, u){
+  ctx.fillStyle = PAL.paper; ctx.fillRect(0,0,W,H);
+  drawGrid(ctx,{step:120,alpha:0.3});
+  drawCapsule(ctx, 60, 52, '09 · 文献图谱 LITERATURE · 实机演示', {bg:PAL.ink, fg:AC, size:24});
+  drawCapsule(ctx, 1700, 52, '本地缓存 · 离线可读', {bg:'#EEF6E8', fg:'#2F6B12', size:20, padX:14, padY:8});
+
+  // left: search + list
+  const bx=130, by=150, bw=640, bh=780;
+  drawWindow(ctx, bx, by, bw, bh, '智能体前沿文献 · 10 篇', {bg:'#FFFFFF'});
+  // search box
+  ctx.fillStyle='#F0EEE7'; rr(ctx,bx+30,by+80,bw-60,54,27); ctx.fill();
+  ctx.font=atlasFont(600,24); ctx.fillStyle=PAL.ink;
+  const s = typed('agent evaluation', t-1.7, 16);
+  ctx.fillText('⌕ '+s + (t<3.0&&Math.floor(t*6)%2===0?'▌':''), bx+52, by+114);
+  // paper rows
+  PAPERS.forEach((p,i)=>{
+    const hit = 2.0+i*0.28;
+    const pr = popAt(t, hit, 0.24);
+    if(pr<=0) return;
+    const sel = t>=3.2 && i===0;
+    const yy = by+170+i*110;
+    ctx.save(); ctx.globalAlpha=Math.min(1,pr);
+    rr(ctx,bx+30,yy,bw-60,94,10);
+    ctx.fillStyle = sel? PAL.ink : '#FAF8F3'; ctx.fill();
+    if(sel){ ctx.strokeStyle=AC; ctx.lineWidth=4; rr(ctx,bx+30,yy,bw-60,94,10); ctx.stroke(); }
+    ctx.font=atlasFont(700,23); ctx.fillStyle= sel?PAL.paper:PAL.ink;
+    ctx.fillText(p[0].length>20? p[0].slice(0,19)+'…' : p[0], bx+52, yy+34);
+    ctx.font=atlasFont(500,19); ctx.fillStyle= sel?'#B9B5A8':'#9B978B';
+    ctx.fillText(p[1], bx+52, yy+68);
+    drawCapsule(ctx, bx+bw-160, yy+38, p[2], {bg: sel?'#26251F':'#F0EEE7', fg: sel?AC:PAL.inkSoft, size:17, padX:10, padY:5});
+    ctx.restore();
+  });
+  // footer chips
+  const fp0 = popAt(t, 10.4, 0.25);
+  if(fp0>0){
+    let cx = bx+30;
+    ['10 篇精选','PDF 全文就绪','BibTeX 一键复制'].forEach((c,i)=>{
+      ctx.save(); ctx.translate(cx, by+bh-52); ctx.scale(fp0,fp0);
+      const geo = drawCapsule(ctx,0,0,c,{bg:'#F0EEE7',fg:PAL.ink,size:19,padX:12,padY:7});
+      ctx.restore();
+      cx += geo.w + 16;
+    });
+  }
+
+  // right top: paper detail card
+  const rx=830, ry=150, rw=960, rh=340;
+  const dp = popAt(t, 3.35, 0.3);
+  if(dp>0){
+    ctx.save(); ctx.translate(rx, ry); ctx.scale(dp,dp);
+    drawWindow(ctx, 0, 0, rw, rh, '文献详情', {bg:'#FFFFFF'});
+    ctx.font=atlasFont(900,32); ctx.fillStyle=PAL.ink;
+    ctx.fillText('Agent-as-a-Judge: 用智能体评估智能体', 40, 100);
+    ctx.font=atlasFont(600,21); ctx.fillStyle='#9B978B';
+    ctx.fillText('Mialon et al. · ACL 2025 · 开源', 40, 142);
+    // abstract typed
+    ctx.font=atlasFont(500,22); ctx.fillStyle=PAL.inkSoft;
+    const abs='摘要：提出以 LLM 智能体替代人工评审，自动评估代码智能体的产出质量，与人工评审一致率达 87%。';
+    const as = typed(abs, t-3.6, 40);
+    for(let i=0;i<Math.ceil(as.length/44);i++){
+      ctx.fillText(as.slice(i*44,(i+1)*44), 40, 200+i*36);
+    }
+    drawCapsule(ctx, 40, 280, '核心：Agent 评估 Agent', {bg:AC, fg:'#FFFFFF', size:19, padX:12, padY:6});
+    drawCapsule(ctx, 290, 280, '与 DataShine AI 解读同源', {bg:'#F0EEE7', fg:PAL.ink, size:19, padX:12, padY:6});
+    ctx.restore();
+  }
+
+  // right bottom: citation graph
+  const gx=rx, gy=540, gw=960, gh=390;
+  const gp = popAt(t, 5.4, 0.3);
+  if(gp>0){
+    ctx.save(); ctx.translate(gx, gy); ctx.scale(gp,gp);
+    drawWindow(ctx, 0, 0, gw, gh, '引文图谱 · Ego Network', {bg:'#FFFFFF'});
+    const nodes = GRAPH_NODES.map(n=>[40+n[0]*(gw-80), 60+n[1]*(gh-120), n[2]]);
+    // edges draw progressively
+    const en = Math.floor(EDGES.length*clamp((t-5.8)/2.2,0,1));
+    ctx.strokeStyle=PAL.line; ctx.lineWidth=2.5;
+    for(let i=0;i<en;i++){
+      const [a,b] = EDGES[i];
+      ctx.beginPath();
+      ctx.moveTo(nodes[a][0], nodes[a][1]);
+      ctx.quadraticCurveTo((nodes[a][0]+nodes[b][0])/2+18, (nodes[a][1]+nodes[b][1])/2-18, nodes[b][0], nodes[b][1]);
+      ctx.stroke();
+    }
+    nodes.forEach((n,i)=>{
+      const center = i===0;
+      const np = popAt(t, 5.6+i*0.22, 0.3);
+      if(np<=0) return;
+      ctx.save(); ctx.translate(n[0],n[1]); ctx.scale(np*np,np*np);
+      ctx.beginPath(); ctx.arc(0,0, center?46:30, 0, Math.PI*2);
+      ctx.fillStyle= center? PAL.ink : '#F2F0EA'; ctx.fill();
+      ctx.strokeStyle= center? AC : PAL.line; ctx.lineWidth= center?5:2.5;
+      ctx.beginPath(); ctx.arc(0,0, center?46:30, 0, Math.PI*2); ctx.stroke();
+      ctx.font=atlasFont(800, center?22:16); ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillStyle= center? AC : PAL.inkSoft;
+      ctx.fillText(n[2], 0, 2);
+      ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+      ctx.restore();
+    });
+    if(t>8.6){
+      ctx.font=atlasFont(600,20); ctx.fillStyle='#9B978B';
+      ctx.fillText('中心节点：Agent-as-a-Judge · 10 篇互引网络 · 本地渲染', 40, gh-30);
+    }
+    ctx.restore();
+  }
+
+  const cur = cursorAt(t, cursorPts);
+  drawCursor(ctx, cur);
+  drawCountdown(ctx,u,seg.duration);
+  drawStamp(ctx,'DATASHINE · LITERATURE · LIVE',{size:20});
+}
+</script>
+<script src="demo_boot.js"></script>
+</body></html>

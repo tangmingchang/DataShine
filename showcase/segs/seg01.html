@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;padding:0;width:1920px;height:1080px;overflow:hidden;background:#F7F5F0}canvas{display:block}</style>
+<script src="../common.js"></script>
+</head><body>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<script>
+'use strict';
+const ctx = document.getElementById('cv').getContext('2d');
+const seg = createSegment();
+window.DURATION = seg.duration;
+
+/* SCENE: data collection — browser window typing URL + rows streaming in, weibo QR chip */
+function drawScene(ctx, t, u){
+  ctx.fillStyle = PAL.paper; ctx.fillRect(0,0,W,H);
+  drawGrid(ctx,{step:120,alpha:0.3});
+  drawCapsule(ctx, 60, 52, '01 · 数据采集 COLLECT', {bg:PAL.ink, fg:PAL.accent, size:24});
+
+  // browser window
+  const bx=140, by=170, bw=1180, bh=760;
+  drawWindow(ctx, bx, by, bw, bh, 'gateway · crawler', {bg:'#FFFFFF'});
+  // address bar
+  const abP = clamp(t/1.2,0,1);
+  const url = 'https://weibo.com/hot/topic';
+  ctx.fillStyle='#F0EEE7'; rr(ctx,bx+24,by+76,bw-48,52,26); ctx.fill();
+  ctx.font = monoFont(24,700); ctx.fillStyle=PAL.ink; ctx.textAlign='left'; ctx.textBaseline='middle';
+  const shown = typed(url, t*18);
+  ctx.fillText(shown + (abP<1?'▌':''), bx+52, by+103);
+  if(abP>=1) drawCapsule(ctx, bx+bw-150, by+89, '已授权 · 合规', {bg:PAL.accent,fg:PAL.ink,size:20,padX:12,padY:5});
+
+  // data rows streaming into a table
+  const cols = ['话题','#阅读','#讨论','情感'];
+  const rows = [
+    ['智能体节','2.4亿','18.3万','↑ 热点'],
+    ['数据科学','1.1亿','9.2万','↑ 热点'],
+    ['大模型','9860万','11.7万','→ 中性'],
+    ['微服务','3400万','4.1万','→ 中性'],
+    ['A/B 测试','890万','1.2万','↓ 冷门'],
+    ['文献综述','420万','0.9万','↓ 冷门'],
+    ['DeepSeek','3.3亿','27.5万','↑ 热点'],
+    ['DuckDB','760万','1.5万','→ 中性']
+  ];
+  const ty0 = by+160, rowH = 72, tableW = bw-120;
+  // header
+  ctx.fillStyle=PAL.ink; rr(ctx,bx+60,ty0-8,tableW,54,8); ctx.fill();
+  ctx.font = atlasFont(700,24); ctx.fillStyle=PAL.paper; ctx.textBaseline='middle';
+  cols.forEach((c,i)=>{ ctx.fillText(c, bx+92+i*(tableW-120)/4 + i*10, ty0+19); });
+  // rows appear one by one (1 row / 0.22s starting t=1.4)
+  const nRows = clamp(Math.floor((t-1.4)/0.22)+1, 0, rows.length);
+  for(let i=0;i<nRows;i++){
+    const ap = clamp((t-1.4-i*0.22)/0.16,0,1);
+    const yy = ty0+66+i*rowH;
+    ctx.globalAlpha = ap;
+    ctx.fillStyle = i%2? '#F4F2EC':'#FFFFFF';
+    ctx.fillRect(bx+60, yy, tableW, rowH-10);
+    ctx.font = atlasFont(400,24); ctx.fillStyle=PAL.ink;
+    const r = rows[i];
+    ctx.fillText(r[0], bx+92, yy+31);
+    ctx.fillText(r[1], bx+92+(tableW-120)/4+10, yy+31);
+    ctx.fillText(r[2], bx+92+2*(tableW-120)/4+20, yy+31);
+    const hot = r[3].startsWith('↑');
+    drawCapsule(ctx, bx+92+3*(tableW-120)/4+30, yy+10, r[3], {bg:hot?'#FFE9E9':'#EEF1EA', fg:hot?'#C0392B':PAL.inkSoft, size:18, padX:10, padY:5});
+    ctx.globalAlpha=1;
+  }
+
+  // weibo QR panel right
+  const qx=1420, qy=210;
+  drawWindow(ctx, qx, qy, 400, 470, '微博授权', {bg:'#FFFFFF'});
+  const qrP = popAt(t, 0.9, 0.3);
+  if(qrP>0){
+    ctx.save(); ctx.translate(qx+140, qy+120); ctx.scale(qrP,qrP);
+    const cells = 17, cs = 8;
+    const rnd = mulberry32(7);
+    ctx.fillStyle=PAL.ink;
+    for(let r=0;r<cells;r++) for(let c=0;c<cells;c++){
+      const corner = (r<5&&c<5)||(r<5&&c>=cells-5)||(r>=cells-5&&c<5);
+      if(corner){ ctx.fillRect(c*cs,r*cs,cs,cs); }
+      else if(rnd()>0.52){ ctx.fillRect(c*cs,r*cs,cs,cs); }
+    }
+    ctx.restore();
+  }
+  const scanY = qy+110 + ((t*260)%300);
+  ctx.fillStyle='rgba(212,245,66,0.75)'; ctx.fillRect(qx+120, scanY, 160, 4);
+  const capP = popAt(t, 1.5, 0.3);
+  if(capP>0){
+    ctx.save(); ctx.translate(qx+200, qy+430); ctx.scale(capP,capP);
+    drawCapsule(ctx,0,0,'扫码授权 · 限速合规',{bg:PAL.accent,fg:PAL.ink,size:22,padX:16,padY:9,align:'center'});
+    ctx.restore();
+  }
+  // bottom stat chips
+  const chips = ['已采集 48 页', '字段 22 个', '采集速率 1.2 页/s'];
+  chips.forEach((c,i)=>{
+    const cp = popAt(t, 1.8+i*0.15, 0.25);
+    if(cp>0){ ctx.save(); ctx.translate(qx, qy+520+i*62); ctx.scale(cp,cp);
+      drawCapsule(ctx,0,0,c,{bg:'#FFFFFF',fg:PAL.ink,size:22,padX:16,padY:9}); ctx.restore(); }
+  });
+
+  drawCountdown(ctx, u, seg.duration);
+  drawStamp(ctx,'DATASHINE · COLLECT',{size:20});
+}
+</script>
+<script src="seg_boot.js"></script>
+</body></html>
